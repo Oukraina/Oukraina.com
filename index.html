@@ -1,140 +1,255 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Oukraina - Україна</title>
-  <meta name="description" content="Art of the states technology">
-
-  <link rel="stylesheet" href="https://esm.sh/@unocss/reset@66.0.0/normalize.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
-
-  <link rel="icon" type="image/png" href="/favicon-96x96.png?v=20261112" sizes="96x96" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261112" />
-  <link rel="shortcut icon" href="/favicon.ico?v=20261112" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261112" />
-  <meta name="apple-mobile-web-app-title" content="Oukraina" />
-  <link rel="manifest" href="/site.webmanifest?v=20261112" />
-
-    <!-- Open Graph -->
-  <meta property="og:title" content="Oukraina - Україна">
-  <meta property="og:description" content="Art of the states technology">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://oukraina.com/">
-  <meta property="og:image" content="https://oukraina.com/image_cdceb590.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:site_name" content="Oukraina - Україна">
-
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Oukraina - Україна">
-  <meta name="twitter:description" content="Art of the states technology">
-  <meta name="twitter:image" content="https://oukraina.com/image_cdceb590.jpg">
-  
-  <script type="importmap">
-    {
-        "imports": {
-            "@/": "./",
-            "preact": "https://esm.sh/preact@10.23.1",
-            "preact/": "https://esm.sh/preact@10.23.1/",
-            "react": "https://esm.sh/preact@10.23.1/compat",
-            "react/": "https://esm.sh/preact@10.23.1/compat/",
-            "react-dom": "https://esm.sh/preact@10.23.1/compat",
-            "htm/preact":"https://esm.sh/htm@3.1.1/preact?external=preact&nocache=1",
-            "clsx":"https://esm.sh/clsx",
-            "snarkdown":"https://esm.sh/snarkdown",
-            "@unocss/":"https://esm.sh/@unocss/",
-            "@headlessui/react":"https://esm.sh/@headlessui/react@2.2.0?external=react,react-dom",
-            "@iconify/react":"https://esm.sh/@iconify/react?external=react"
-        }
-    }
-  </script>
-
-  <script type="module">
-    import {presetDelight} from "https://esm.sh/gh/fly1ted/preset-delight"
-    import {extractorArbitraryVariants} from 'https://esm.sh/@unocss/extractor-arbitrary-variants@66.0.0'
-
-    window.__unocss = {
-      extractorDefault: extractorArbitraryVariants(),
-      presets:[
-        presetDelight({
-          grayHue:50
-        })
-      ],
-      preflights: [
-        {
-          getCSS: ({ theme:t }) => `
-          ::selection{color:${t.c[15]}; background-color:${t.c[0]}}
-          ::placeholder{color:${t.c[70]}}
-          input,textarea{caret-color: ${t.c[0]};caret-shape:block}
-
-          html{
-            background-color: ${t.c[10]};
-            color: ${t.c[95]};
-            text-size-adjust:100%;
-            scroll-behavior:smooth;
-            min-height: 100vh;
-          }
-
-          body {
-            line-height:1.5;
-          }
-
-          a:link {color: ${t.c[90]}; text-decoration: none;}
-          a:visited {color: ${t.c[90]};}
-          a:hover {color: ${t.c.w}; text-decoration: underline;}
-          a:active {color: #ff0000;}
-          a:focus {outline: 2px solid ${t.c[0]};}
-
-          svg {display: block;max-width: 100%;height: auto;}
-          h1,h2,h3,h4,h5,h6{margin: 0;padding: 0;}
-          em{background-color: ${t.c[0]};padding-left:0.2em;padding-right:0.2em}
-          `
-        }
-      ],
-      theme:{
-        a:{
-          // https://github.com/unocss/unocss/blob/main/packages-presets/preset-wind4/src/theme/animate.ts
-          pulse:'5s ease 0.25s infinite alternate pulse',
-          keyframes:{
-            'pulse': '{from{transform:scale3d(1,1,1)}50%{transform:scale3d(1.05,1.05,1.05)}to{transform:scale3d(1,1,1)}}',
-          }
-        },
-        c:{
-          0:'hsl(50 100% 50%)',
-          1:'hsl(212 100% 36%)',
-        },
-        ff: {
-          0: '"Inter", sans-serif',
-          1: '"Plus Jakarta Sans", sans-serif'
-        }
-      },
-      shortcuts:[
-        {'pny':'pn-a i-50%_auto_auto_auto tf-translateY(-50%)'},
-      ]
-      // rules: [
-      //   [/^m-(.+)$/, ([_, d]) => ({margin: d})]
-      //   // custom rules...
-      // ],
-    //   presets: [
-    //     // custom presets...
-    //   ],
-    //   // ...
-    }
-  </script>
-  <script type="module" src="https://esm.sh/@unocss/runtime@66.0.0/core.global.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" id="fav" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2306070B'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23F6D365' stroke-width='5'/%3E%3Crect x='25' y='25' width='14' height='14' fill='%23F6D365' transform='rotate(45 32 32)'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="https://oukraina.com/og.png">
+<link rel="canonical" href="https://oukraina.com/">
+<meta name="description" content="A living night sky where every gossip is a star. Tap to place one, link stars together, and watch shapes and dark holes grow. An open entrance to Oukraina.">
+<meta name="keywords" content="Oukraina, Україна, gossip, чутка, night sky, living structure, open protocol, WWV, World Wide View, 0.Oo">
+<meta name="author" content="Oukraina">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#06070B">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Oukraina">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oukraina">
+<meta property="og:title" content=".Oukraina — a night sky of gossip">
+<meta property="og:description" content="Every gossip is a star. Place one, link it, and watch the sky grow shapes. Pass it on.">
+<meta property="og:url" content="https://oukraina.com/">
+<meta property="og:image" content="https://oukraina.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A night sky of glowing rings and dots joined by thin lines, with a golden diamond beside the word Oukraina.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="uk_UA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content=".Oukraina — a night sky of gossip">
+<meta name="twitter:description" content="Every gossip is a star. Place one, link it, and watch the sky grow shapes.">
+<meta name="twitter:image" content="https://oukraina.com/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Oukraina","alternateName":".Oukraina","url":"https://oukraina.com/","description":"A living night sky where every gossip is a star. Place one, link stars together, and watch shapes grow.","inLanguage":["en","uk"],"image":"https://oukraina.com/og.png"}</script>
+<title>.Oukraina — a night sky of gossip</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#06070B;color:#E6ECF5;font:300 13px -apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%}
+header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+#mark{pointer-events:auto;background:none;border:0;color:#ECF1FA;font:300 18px ui-monospace,Menlo,Consolas,monospace;display:inline-flex;align-items:center;cursor:pointer;padding:2px 8px}
+#dot{width:9px;height:9px;margin:0 12px 0 4px;align-self:center;background:#F6D365;transition:background .4s;animation:rot 7s ease-in-out infinite}
+#dot.live{background:#38BDF8}
+@keyframes rot{0%,30%{transform:rotate(0)}50%,80%{transform:rotate(45deg)}100%{transform:rotate(90deg)}}
+#hint{transition:color .5s;font-size:11px;letter-spacing:.06em;color:rgba(214,224,240,.55);max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;display:flex;gap:6px}
+#hud button{background:rgba(12,15,24,.76);border:1px solid rgba(255,255,255,.1);color:rgba(226,234,248,.72);border-radius:99px;padding:4px 10px;font-size:11px;cursor:pointer}
+#hud button.on{border-color:rgba(125,211,252,.55);color:#7DD3FC}
+#sheet{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);width:min(420px,calc(100vw - 24px));background:rgba(9,12,20,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 50px rgba(0,0,0,.85)}
+#thread{max-height:190px;overflow-y:auto;display:none;flex-direction:column;gap:6px;touch-action:pan-y}
+#thread.open{display:flex}
+.row{padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.03);user-select:text;-webkit-user-select:text}
+.row.f{border-left:2px solid var(--c);background:rgba(255,255,255,.05)}
+.meta{font-size:9.5px;letter-spacing:.05em;color:rgba(214,224,240,.42);display:flex;justify-content:space-between}
+.txt{font-size:13px;line-height:1.4;word-break:break-word;color:#F2F6FC}
+.txt.v{font:10.5px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:rgba(125,211,252,.85)}
+.txt a{color:#7DD3FC;text-decoration:none;border-bottom:1px solid rgba(125,211,252,.4)}
+#sw{display:flex;gap:7px;justify-content:center}
+#sw i{width:14px;height:14px;border-radius:50%;border:1.5px solid transparent;cursor:pointer;transition:transform .18s}
+#sw i.a{transform:scale(1.28);border-color:#fff}
+#in{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.11);border-radius:99px;padding:4px 5px 4px 13px}
+#in input{flex:1;min-width:0;background:none;border:0;outline:0;color:#F4F7FC;font-size:13px;font-weight:300;user-select:text;-webkit-user-select:text}
+#in button{width:26px;height:26px;border-radius:50%;border:1px solid rgba(246,211,101,.4);background:rgba(246,211,101,.15);color:#F6D365;font-size:11px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#dot{animation:none}}
+</style>
 </head>
 <body>
-  <div id="root"></div>
-</body>
-<script type="module">
-  import {render} from "react"
-  import {html} from 'htm/preact'
-  import App from './index.js'
+<canvas id="sky" role="img" aria-label="A night sky of gossip: tap to place a star, tap stars to link them"></canvas>
+<noscript><h1>Oukraina</h1><p>A living night sky where every gossip is a star. Turn on JavaScript to place one, link stars together and watch shapes grow. Нічне небо чуток: кожна чутка — зірка.</p></noscript>
+<header>
+  <button id="mark" aria-label="Oukraina"><b id="dot"></b>Oukraina</button>
+  <div id="hint"></div>
+</header>
+<div id="hud"><button id="snd" class="on">♪</button><button id="vl">0.Oo</button></div>
+<div id="sheet">
+  <div id="thread"></div>
+  <div id="sw"></div>
+  <div id="in"><input id="txt" maxlength="140" autocomplete="off" spellcheck="false"><button id="go">.o</button></div>
+</div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),K='oukraina_sky_v1',W=21*36e5,HUES=[45,198,272,155,332,22,215];
+const UK=(navigator.language||'').toLowerCase().startsWith('uk');
+const T=UK?{hint:'торкнись неба · торкайся зірок, щоб зв’язати',ph:'шепни небу…',re:'шепіт до вибраних…',n:'зв’язків'}
+          :{hint:'tap the sky to place · tap stars to link',ph:'whisper into the sky…',re:'whisper linked to selection…',n:'links'};
+const PB=(new URLSearchParams(location.search).get('pb')||'https://oukraina-pb.fly.dev').replace(/\/$/,'');
+let G=[],sel=[],mark=null,hue=45,veil=false,snd=true,drag=null,moved=false,p0={x:0,y:0},M=new Map(),D=new Map(),armed=false,HS=new Set();
+try{G=JSON.parse(localStorage.getItem(K)||'[]')}catch(e){}
+setTimeout(()=>armed=true,3500);
+$('#hint').textContent=T.hint;let ht;
+const announce=m=>{const e=$('#hint');e.textContent=m;e.style.color='rgba(236,241,250,.95)';clearTimeout(ht);ht=setTimeout(()=>{e.textContent=T.hint;e.style.color=''},9000)};
+const xy=p=>`(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`;$('#txt').placeholder=T.ph;
 
-  render(html`<${App}/>`, document.getElementById('root'))
+/* ---------- field ---------- */
+const cv=$('#sky'),c=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2);let w,h;
+const rs=()=>{w=innerWidth;h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;c.setTransform(dpr,0,0,dpr,0,0)};addEventListener('resize',rs);rs();
+const F=()=>({cx:w/2,cy:h*.45,hx:(w-30)/2,hy:Math.max(100,(h-210)/2)});
+const toS=p=>{const f=F();return{x:f.cx+p.x*f.hx,y:f.cy+p.y*f.hy}};
+const toF=(x,y)=>{const f=F();return{x:(x-f.cx)/f.hx,y:(y-f.cy)/f.hy}};
+/* a linked star lives at (centroid of its parents) + its own offset */
+const base=(g,d)=>{const ps=g.links.map(i=>M.get(i)).filter(Boolean);if(!ps.length||d>6)return{x:0,y:0};let x=0,y=0;ps.forEach(p=>{const q=at(p,d+1);x+=q.x;y+=q.y});return{x:x/ps.length,y:y/ps.length}};
+const at=(g,d=0)=>{const b=base(g,d);return{x:b.x+g.x,y:b.y+g.y}};
+const LIMIT=100;
+const pool=()=>{const k=Date.now()-W;return G.filter(g=>g.ts>=k).sort((a,b)=>a.ts-b.ts).slice(-LIMIT)};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(G.slice(-400)))}catch(e){}};
+const stage=n=>n<2?0:n<6?1:2;
+
+/* ---------- 0.Oo veil: every byte as four symbols ---------- */
+const enc=t=>[...new TextEncoder().encode(t)].map(b=>[6,4,2,0].map(s=>'0.Oo'[(b>>s)&3]).join('')).join(' ');
+const SG=window.Intl&&Intl.Segmenter?new Intl.Segmenter():null;
+const glyph=g=>{if(g._ch===undefined){const t=g.text.trim(),a=SG?[...SG.segment(t)].map(x=>x.segment):Array.from(t);g._ch=a.length===1?a[0]:null}return g._ch};
+const door=t=>/https?:\/\//.test(t||'');
+function rich(el,t){t.split(/(https?:\/\/[^\s]+)/).forEach(s=>{if(/^https?:\/\//.test(s)){const a=document.createElement('a');a.href=s;a.target='_blank';a.rel='noopener noreferrer';a.textContent=s.replace(/^https?:\/\//,'');el.appendChild(a)}else el.appendChild(document.createTextNode(s))})}
+
+/* ---------- sound: hue is a step on the circle of fifths, every star a dominant 7th ---------- */
+let A=null;
+const ac=()=>{if(!snd)return null;if(!A){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;A=new C()}if(A.state==='suspended')A.resume();return A};
+const root=hh=>(Math.round(((hh%360)+360)%360/30)%12*7)%12,mf=m=>440*2**((m-69)/12);
+function chord(r,sh,b,gap,dur,gn){const a=ac();if(!a)return;const t=a.currentTime+.01;sh.forEach((iv,i)=>{const o=a.createOscillator(),g=a.createGain();o.type=i?'sine':'triangle';o.frequency.value=mf(b+r+iv);g.gain.setValueAtTime(1e-4,t+i*gap);g.gain.exponentialRampToValueAtTime(gn,t+i*gap+.03);g.gain.exponentialRampToValueAtTime(1e-4,t+i*gap+dur);o.connect(g).connect(a.destination);o.start(t+i*gap);o.stop(t+i*gap+dur+.05)})}
+const hum=hh=>chord(root(hh),[0,4,7,10],48,.07,1.6,.07);
+/* rare rest: a new dark hole lets the dominant fall a fifth onto a major 7th */
+const rest=hh=>{const r=root(hh);chord(r,[0,4,7,10],48,.05,1.2,.05);setTimeout(()=>chord((r+5)%12,[0,4,7,11],43,.12,3.2,.08),900)};
+$('#snd').onclick=e=>{snd=!snd;e.target.classList.toggle('on',snd);if(snd)ac();announce(snd?'♪ stars hum':'♪ silence')};
+$('#vl').onclick=e=>{veil=!veil;e.target.classList.toggle('on',veil);announce(veil?'0.Oo veil on':'raw text unveiled');ui()};
+
+/* ---------- backend (PocketBase): REST + realtime ---------- */
+const api=(p,o)=>fetch(PB+'/api/collections/gossips/records'+p,{headers:{'Content-Type':'application/json'},...o}).then(r=>r.ok?r.json():Promise.reject(r.status));
+const norm=r=>({id:r.id,text:String(r.text||'').slice(0,140),hue:+r.hue||45,links:Array.isArray(r.links)?r.links:[],x:+r.x||0,y:+r.y||0,source:r.source,ts:r.created?Date.parse(String(r.created).replace(' ','T')):(r.ts||Date.now())});
+const up=r=>{const g=norm(r);if(!g.text)return null;const i=G.findIndex(k=>k.id===g.id);i<0?G.push(g):G[i]=g;return g};
+const sync=async()=>{try{(await api('?perPage=200&sort=-created')).items.forEach(up);save();hash()}catch(e){}};
+function rt(){try{const es=new EventSource(PB+'/api/realtime');
+es.addEventListener('PB_CONNECT',async e=>{$('#dot').classList.add('live');announce('◈ the sky is live');await fetch(PB+'/api/realtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:JSON.parse(e.data).clientId,subscriptions:['gossips']})})});
+es.addEventListener('gossips',e=>{const v=JSON.parse(e.data);if(v.action==='delete'){G=G.filter(g=>g.id!==v.record.id);return}const fresh=!G.some(g=>g.id===v.record.id),g=up(v.record);if(g&&fresh&&v.action==='create'){hum(g.hue);announce(g.source==='agent'?'✦ an agent placed a star':'✨ a new gossip in the sky')}save();ui()});
+es.onerror=()=>{$('#dot').classList.remove('live');announce('◇ the sky is quiet (offline)')}}catch(e){}}
+
+async function say(text,links){
+  let o;
+  if(links.length){const n=G.filter(k=>k.links.includes(links[0])).length,a=n*2.39996,r=.14+.015*Math.min(n,8);o={x:Math.cos(a)*r*.8,y:Math.sin(a)*r}}
+  else o=mark||{x:(Math.random()-.5)*1.1,y:(Math.random()-.5)*.9};
+  const body={text,hue,links,x:+o.x.toFixed(4),y:+o.y.toFixed(4)};let r;
+  try{r=await api('',{method:'POST',body:JSON.stringify(body)})}catch(e){r={id:'l'+Math.random().toString(36).slice(2,12),...body,ts:Date.now()}}
+  const g=up(r);save();hum(g.hue);announce(`${links.length?'✨ linked to '+links.length:'◎ new star'} at ${xy(at(g))}`);mark=null;sel=links.length?links:[g.id];ui();
+}
+
+/* ---------- sheet ---------- */
+$('#sw').append(...HUES.map(v=>{const i=document.createElement('i');i.style.background=`hsl(${v},88%,66%)`;i.onclick=()=>{hue=v;[...$('#sw').children].forEach(k=>k.classList.toggle('a',k===i))};if(v===hue)i.className='a';return i}));
+function row(g,f){
+  const d=document.createElement('div');d.className='row'+(f?' f':'');d.style.setProperty('--c',`hsl(${g.hue},90%,66%)`);
+  const m=document.createElement('div');m.className='meta';
+  const mins=Math.round((Date.now()-g.ts)/6e4);m.innerHTML='<span></span><span></span>';
+  m.children[0].textContent=(g.source==='agent'?'✦ ':'')+`#${g.id.slice(-4)} · ${D.get(g.id)||0} ${T.n} · ${xy(at(g))}`;m.children[1].textContent=mins<1?'now':mins<60?mins+'m':(mins/60).toFixed(1)+'h';
+  const t=document.createElement('div');t.className='txt'+(veil?' v':'');veil?t.textContent=enc(g.text):rich(t,g.text);
+  d.append(m,t);return d;
+}
+function ui(){
+  const P=pool();sel=sel.filter(id=>P.some(g=>g.id===id));const th=$('#thread');th.innerHTML='';
+  if(!sel.length){th.classList.remove('open');$('#txt').placeholder=T.ph;if(location.hash)history.replaceState(null,'',location.pathname+location.search);return}
+  th.classList.add('open');$('#txt').placeholder=T.re;
+  const f=P.find(g=>g.id===sel[0]);
+  if(sel.length===1){history.replaceState(null,'','#'+f.id);th.append(row(f,1));P.filter(g=>g.id!==f.id&&(f.links.includes(g.id)||g.links.includes(f.id))).sort((a,b)=>a.ts-b.ts).forEach(g=>th.append(row(g)))}
+  else sel.forEach(id=>th.append(row(P.find(g=>g.id===id),1)));
+  th.scrollTop=th.scrollHeight;
+}
+function hash(){const id=location.hash.slice(1);if(id&&!sel.includes(id)&&pool().some(g=>g.id===id)){sel=[id];ui()}}
+addEventListener('hashchange',hash);
+const send=()=>{const t=[...$('#txt').value.replace(/<[^>]*>/g,'').trim()].slice(0,140).join('');if(!t)return;$('#txt').value='';say(t,[...sel])};
+$('#go').onclick=send;$('#txt').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}};
+addEventListener('keydown',e=>{if(e.key==='Escape'){sel=[];mark=null;ui()}});
+
+/* ---------- emulated agents (local, source "agent") ---------- */
+const LINES=UK?['приплив тримає повільний годинник','хтось наспівав ля — кімната відповіла','новина: на світанку відкриють міст','найдалі мандрують дрібниці','що гуде разом, те тримається разом','мапа — це чутка з полями']
+  :['the tide keeps a slow clock','someone hummed in A, the room answered','news: a bridge opens at dawn','small things travel farthest','what hums together stays together','a map is a rumour with margins'];
+const rn=n=>Math.floor(Math.random()*n),pick=a=>a[rn(a.length)],cl=v=>Math.max(-.95,Math.min(.95,v));
+const scat=links=>{const n=G.filter(k=>k.links.includes(links[0])).length,a=n*2.39996,r=.14+.015*Math.min(n,8);return{x:Math.cos(a)*r*.8,y:Math.sin(a)*r}};
+function spawn(text,links,msg){const o=links.length?scat(links):{x:(Math.random()-.5)*1.5,y:(Math.random()-.5)*1.4};
+  const g=up({id:'a'+Math.random().toString(36).slice(2,12),text,hue:pick(HUES),links,x:o.x,y:o.y,source:'agent',ts:Date.now()});save();hum(g.hue);announce(msg);ui();return g}
+const shape=()=>{const k=rn(4);if(k===3)return Array.from({length:4*(2+rn(4))},()=>'0.Oo'[rn(4)]).join('');
+  return `0.Oo:${['poly','ring','arc'][k]}:${k===0?3+rn(5):2+rn(4)}:${(.07+Math.random()*.13).toFixed(2)}`};
+const cyph=g=>{if(g._cy===undefined){const t=g.text.trim(),m=t.match(/^0\.Oo:(poly|ring|arc):(\d+):([\d.]+)$/);g._cy=m?{k:m[1],n:Math.min(12,+m[2]),r:Math.min(.4,+m[3])}:/^[0.Oo]{8,}$/.test(t)?{k:'s',s:t.slice(0,64),r:.12}:null}return g._cy};
+function act(){const P=pool(),ag=P.filter(g=>g.source==='agent').length,k=Math.random();
+  if(P.length>2&&k<.3){const g=pick(P);if(g===drag)return;
+    if(!g.links.length){const o=pick(P.filter(q=>q!==g&&!q.links.length));if(!o)return;const a=Math.random()*6.28;g._tx=cl(o.x+Math.cos(a)*.22);g._ty=cl(o.y+Math.sin(a)*.2)}
+    else{const a=(Math.random()-.5)*1.4,ca=Math.cos(a),sa=Math.sin(a);g._tx=(g.x*ca-g.y*sa)*1.1;g._ty=(g.x*sa+g.y*ca)*1.1}
+    announce(`✦ an agent reshaped #${g.id.slice(-4)}`)}
+  else if(P.length&&k<.55&&ag<40)spawn(pick(LINES),[pick(P).id],'✦ an agent answered a star');
+  else if(ag<40)spawn(shape(),[],'✦ an agent drew a shape')}
+setTimeout(act,12000);setInterval(act,45000);
+/* the logo calls the agents: with a selection they add five cents to it, otherwise they appear on top */
+$('#mark').onclick=()=>{if(sel.length)spawn(pick(LINES),[...sel],'✦ an agent adds its five cents');
+  else for(let i=0;i<3;i++)setTimeout(()=>spawn(Math.random()<.5?shape():pick(LINES),[],'✦ agents appear in the sky'),i*500)};
+
+/* ---------- touch ---------- */
+const hit=(x,y)=>{const P=pool();for(let i=P.length-1;i>=0;i--){const g=P[i],s=toS(at(g));if(Math.hypot(x-s.x,y-s.y)<=[16,22,38][stage(D.get(g.id)||0)])return g}return null};
+cv.addEventListener('pointerdown',e=>{p0={x:e.clientX,y:e.clientY};moved=false;const g=hit(e.clientX,e.clientY);
+  if(g){drag=g;return}
+  if(sel.length){sel=[];mark=null;ui();return}
+  mark=toF(e.clientX,e.clientY);announce('◌ spot '+xy(mark));$('#txt').focus()});
+cv.addEventListener('pointerup',()=>{if(!drag)return;const g=drag;drag=null;
+  sel=sel.includes(g.id)?sel.filter(i=>i!==g.id):[...sel,g.id];mark=null;ui()});
+
+/* ---------- living favicon ---------- */
+const fc=document.createElement('canvas');fc.width=fc.height=64;
+function fav(){const x=fc.getContext('2d'),P=pool(),l=P.length?P[P.length-1]:null,a=Math.PI/4*(1-Math.cos(2*Math.PI*(Date.now()%7000)/7000));
+  x.fillStyle='#06070B';x.fillRect(0,0,64,64);x.strokeStyle=`hsl(${l?l.hue:45},90%,66%)`;x.lineWidth=5;x.beginPath();x.arc(32,32,21,0,7);x.stroke();
+  x.fillStyle=$('#dot').classList.contains('live')?'#38BDF8':'#F6D365';x.save();x.translate(32,32);x.rotate(a);x.fillRect(-7,-7,14,14);x.restore();$('#fav').href=fc.toDataURL()}
+setInterval(fav,1500);fav();
+
+/* ---------- draw ---------- */
+const dust=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.1+.3,s:Math.random()*.8+.2,p:Math.random()*6}));
+function frame(now){
+  const t=now/1e3,P=pool(),f=F();M=new Map(G.map(g=>[g.id,g]));D=new Map();
+  P.forEach(g=>{D.set(g.id,(D.get(g.id)||0)+g.links.length);g.links.forEach(i=>M.has(i)&&D.set(i,(D.get(i)||0)+1))});
+  P.forEach(g=>{if(g._tx!==undefined){g.x+=(g._tx-g.x)*.03;g.y+=(g._ty-g.y)*.03;if(Math.abs(g._tx-g.x)+Math.abs(g._ty-g.y)<.002){g.x=g._tx;g.y=g._ty;delete g._tx;delete g._ty;save()}}});
+  c.fillStyle='#07080C';c.fillRect(0,0,w,h);
+  dust.forEach(s=>{c.fillStyle=`rgba(210,220,240,${(.08+.14*Math.sin(t*s.s+s.p)).toFixed(3)})`;c.beginPath();c.arc(s.x*w,s.y*h,s.r,0,7);c.fill()});
+  const S=new Map(P.map(g=>[g.id,toS(at(g))]));
+  P.forEach(g=>{const y=cyph(g);if(!y)return;const p=S.get(g.id),R=y.r*Math.min(f.hx,f.hy),on=sel.includes(g.id),ag=(Date.now()-g.ts)/W;
+    c.save();c.translate(p.x,p.y);c.globalAlpha=(ag<.7?1:1-(ag-.7)/.3*.65)*(on?.9:.5);c.strokeStyle=`hsl(${g.hue},85%,68%)`;c.lineWidth=1.1;c.beginPath();
+    if(y.k==='poly'){for(let i=0;i<=y.n;i++){const q=t*.06+i/y.n*6.2832;i?c.lineTo(Math.cos(q)*R,Math.sin(q)*R):c.moveTo(Math.cos(q)*R,Math.sin(q)*R)}}
+    else if(y.k==='ring'){for(let i=1;i<=y.n;i++){c.moveTo(R*i/y.n,0);c.arc(0,0,R*i/y.n,0,6.2832)}}
+    else if(y.k==='arc'){for(let i=0;i<y.n;i++){const r=R*(.4+.6*i/y.n),a0=i*1.3+t*.12*(i%2?1:-1);c.moveTo(Math.cos(a0)*r,Math.sin(a0)*r);c.arc(0,0,r,a0,a0+1.7)}}
+    else{const V=[...y.s].map((s,i)=>{const q=i*2.39996+t*.03,r=R*({'0':.35,'.':.55,'o':.75,'O':1}[s]);return[Math.cos(q)*r,Math.sin(q)*r]});V.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));V.forEach(v=>{c.moveTo(v[0]+1.6,v[1]);c.arc(v[0],v[1],1.6,0,6.2832)})}
+    c.stroke();c.restore()});
+  P.forEach(g=>g.links.forEach(i=>{if(!S.has(i))return;const a=S.get(g.id),b=S.get(i),hot=sel.includes(g.id)||sel.includes(i);c.strokeStyle=hot?'rgba(216,228,248,.34)':'rgba(185,198,220,.11)';c.lineWidth=hot?1.2:.65;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}));
+  if(sel.length>1){c.save();c.setLineDash([4,4]);c.strokeStyle=`hsla(${hue},90%,72%,.45)`;c.beginPath();sel.forEach((id,i)=>{const p=S.get(id);if(p)i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)});if(sel.length>2)c.closePath();c.stroke();c.restore()}
+  [...P].sort((a,b)=>(D.get(a.id)||0)-(D.get(b.id)||0)).forEach(g=>{
+    const p=S.get(g.id),n=D.get(g.id)||0,st=stage(n),hh=g.hue,on=sel.includes(g.id),age=(Date.now()-g.ts)/W,ch=glyph(g);
+    c.globalAlpha=age<.7?1:1-(age-.7)/.3*.65;
+    if(door(g.text)){c.fillStyle='#F4F7FC';c.fillRect(p.x+[7,17,34][st],p.y-8,4,4)}
+    if(st===2){
+      const rx=28+Math.min(20,(n-6)*2.5),ry=rx*.68,gl=c.createRadialGradient(p.x,p.y,ry*.65,p.x,p.y,rx*1.5);
+      gl.addColorStop(0,`hsla(${hh},85%,64%,${on?.3:.15})`);gl.addColorStop(1,'rgba(6,7,11,0)');c.fillStyle=gl;c.beginPath();c.ellipse(p.x,p.y,rx*1.5,ry*1.5,0,0,7);c.fill();
+      c.fillStyle='#050609';c.beginPath();c.ellipse(p.x,p.y,rx,ry,0,0,7);c.fill();
+      c.strokeStyle=`hsla(${hh},90%,72%,${on?1:.88})`;c.lineWidth=on?2.6:2.1;c.beginPath();c.ellipse(p.x,p.y,rx*(1+.012*Math.sin(t*1.6)),ry*(1+.012*Math.sin(t*1.6)),0,0,7);c.stroke();
+      if(!HS.has(g.id)){HS.add(g.id);if(armed){rest(hh);announce(`◎ #${g.id.slice(-4)} grew into a dark hole`)}}
+    }else if(st===1){
+      const r=13+(n-2)*2.2;c.fillStyle=`hsla(${hh},70%,16%,.32)`;c.beginPath();c.arc(p.x,p.y,r,0,7);c.fill();
+      c.strokeStyle=`hsla(${hh},92%,64%,${on?1:.88})`;c.lineWidth=on?2.2:1.7;c.stroke();c.fillStyle=`hsla(${hh},95%,76%,.96)`;c.beginPath();c.arc(p.x,p.y,2.3,0,7);c.fill();
+    }else{
+      const gl=c.createRadialGradient(p.x,p.y,.5,p.x,p.y,ch?20:11);gl.addColorStop(0,`hsla(${hh},95%,68%,${ch?0:on?.55:.25})`);gl.addColorStop(1,'rgba(6,7,11,0)');c.fillStyle=gl;c.beginPath();c.arc(p.x,p.y,ch?20:11,0,7);c.fill();
+      if(!ch){c.fillStyle=`hsla(${hh},95%,68%,.96)`;c.beginPath();c.arc(p.x,p.y,on?5.2:3.8,0,7);c.fill()}
+      if(on){c.strokeStyle='#fff';c.lineWidth=1.1;c.beginPath();c.arc(p.x,p.y,ch?17:8.5,0,7);c.stroke()}
+    }
+    if(ch){c.save();c.font=`${on?26:22}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;c.textAlign='center';c.textBaseline='middle';
+      c.fillStyle=`hsl(${hh},90%,72%)`;c.fillText(ch,p.x,p.y+1);c.fillStyle=`hsl(${hh},92%,64%)`;c.fillRect(p.x-2,p.y+17,4,4);c.restore()}
+  });
+  c.globalAlpha=1;
+  if(mark){const m=toS(mark);c.save();c.setLineDash([3,3]);c.strokeStyle=`hsla(${hue},92%,68%,.85)`;c.beginPath();c.arc(m.x,m.y,14,0,7);c.stroke();c.restore()}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+sync();rt();ui();setTimeout(hash,800);setTimeout(hash,2500);
+})();
 </script>
+</body>
 </html>
