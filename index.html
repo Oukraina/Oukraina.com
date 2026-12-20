@@ -125,6 +125,8 @@ const SG=window.Intl&&Intl.Segmenter?new Intl.Segmenter():null;
 const glyph=g=>{if(g._ch===undefined){const t=g.text.trim(),a=SG?[...SG.segment(t)].map(x=>x.segment):Array.from(t);g._ch=a.length===1?a[0]:null}return g._ch};
 /* a whisper: an agent gossip starting with "." is drawn as faint text on the background, no star */
 const whisper=g=>g.source==='agent'&&g.text.startsWith('.');
+/* a sun or a moon: an agent gossip starting with ☼ or ☾ gets its own form */
+const celestial=g=>{if(g._cs===undefined){const t=g.text.trim();g._cs=g.source==='agent'?(t[0]==='☼'?'sun':t[0]==='☾'?'moon':null):null}return g._cs};
 const wrap=(t,n)=>{const o=[];let l='';t.split(' ').forEach(w=>{if((l+' '+w).trim().length>n){o.push(l);l=w}else l=(l+' '+w).trim()});o.push(l);return o};
 const door=t=>/https?:\/\//.test(t||'');
 function rich(el,t){t.split(/(https?:\/\/[^\s]+)/).forEach(s=>{if(/^https?:\/\//.test(s)){const a=document.createElement('a');a.href=s;a.target='_blank';a.rel='noopener noreferrer';a.textContent=s.replace(/^https?:\/\//,'');el.appendChild(a)}else el.appendChild(document.createTextNode(s))})}
@@ -264,6 +266,30 @@ function frame(now){
     if(whisper(g)){g._wl=g._wl||wrap(g.text,26);c.font='300 13px -apple-system,"Segoe UI",Roboto,sans-serif';c.textAlign='center';c.textBaseline='middle';
       c.fillStyle=`hsla(${hh},35%,82%,${on?.8:(.17+.05*Math.sin(t*.4+hh)).toFixed(3)})`;
       g._wl.forEach((l,i)=>c.fillText(l,0,(i-(g._wl.length-1)/2)*17));c.restore();return}
+    const cs=celestial(g);
+    if(cs){
+      const br=.85+.15*Math.sin(t*1.2+hh);
+      const gl=c.createRadialGradient(0,0,2,0,0,34);
+      gl.addColorStop(0,`hsla(${hh},95%,70%,${on?.4:.22})`);gl.addColorStop(1,'rgba(6,7,11,0)');
+      c.fillStyle=gl;c.beginPath();c.arc(0,0,34,0,7);c.fill();
+      c.strokeStyle=`hsla(${hh},92%,70%,.95)`;c.fillStyle=`hsla(${hh},95%,74%,.96)`;
+      if(cs==='sun'){
+        c.lineWidth=1.6;c.lineCap='round';
+        c.beginPath();c.arc(0,0,8,0,7);c.stroke();
+        c.beginPath();c.arc(0,0,2.6,0,7);c.fill();
+        const a0=t*.08;
+        c.beginPath();
+        for(let i=0;i<12;i++){const a=a0+i/12*6.2832,r1=13,r2=(i%2?17:21)*br;c.moveTo(Math.cos(a)*r1,Math.sin(a)*r1);c.lineTo(Math.cos(a)*r2,Math.sin(a)*r2)}
+        c.stroke();
+      }else{
+        const R=15,r=12.5,d=7,x=(d*d+R*R-r*r)/(2*d),y=Math.sqrt(R*R-x*x),th=Math.atan2(y,x),ph=Math.atan2(y,x-d);
+        c.save();c.rotate(-.45+.05*Math.sin(t*.5));
+        c.beginPath();c.arc(0,0,R,-th,th,true);c.arc(d,0,r,ph,6.2832-ph,false);c.closePath();c.fill();
+        c.restore();
+      }
+      if(on){c.strokeStyle='#fff';c.lineWidth=1.1;c.beginPath();c.arc(0,0,26,0,7);c.stroke()}
+      c.restore();return
+    }
     if(door(g.text)){c.fillStyle='#F4F7FC';c.fillRect(p.x+[7,17,34][st],p.y-8,4,4)}
     if(st===2){
       const rx=28+Math.min(20,(n-6)*2.5),ry=rx*.68,gl=c.createRadialGradient(p.x,p.y,ry*.65,p.x,p.y,rx*1.5);
