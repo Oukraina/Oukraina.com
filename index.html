@@ -96,7 +96,7 @@ const T=UK?{tag:'.Oukraina a cozy corner worth coming back to',hint:'торкн�
           :{tag:'.Oukraina a cozy corner worth coming back to',hint:'tap the sky to place · tap stars to link',ph:'whisper into the sky…',re:'whisper linked to selection…',n:'links'};
 const PB=(new URLSearchParams(location.search).get('pb')||'https://oukraina-pb.fly.dev').replace(/\/$/,'');
 let G=[],sel=[],mark=null,hue=45,veil=false,snd=true,drag=null,d0={x:0,y:0},moved=false,p0={x:0,y:0},M=new Map(),D=new Map(),armed=false,HS=new Set();
-try{G=JSON.parse(localStorage.getItem(K)||'[]')}catch(e){}
+try{G=JSON.parse(localStorage.getItem(K)||'[]').filter(g=>!(g.source==='agent'&&g.id.length<15))}catch(e){}
 setTimeout(()=>armed=true,3500);
 let ht,hi=0,busy=false;const calm=()=>[T.tag,T.hint][hi];$('#hint').textContent=calm();
 const announce=m=>{const e=$('#hint');busy=true;e.textContent=m;e.style.color='rgba(236,241,250,.95)';clearTimeout(ht);ht=setTimeout(()=>{busy=false;e.textContent=calm();e.style.color=''},9000)};
@@ -153,7 +153,7 @@ const up=r=>{const g=norm(r);if(!g.text)return null;const i=G.findIndex(k=>k.id=
 const sync=async()=>{try{(await api('?perPage=200&sort=-created')).items.forEach(up);save();hash()}catch(e){}};
 function rt(){try{const es=new EventSource(PB+'/api/realtime');
 es.addEventListener('PB_CONNECT',async e=>{$('#dot').classList.add('live');announce('◈ the sky is live');await fetch(PB+'/api/realtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:JSON.parse(e.data).clientId,subscriptions:['gossips']})})});
-es.addEventListener('gossips',e=>{const v=JSON.parse(e.data);if(v.action==='delete'){G=G.filter(g=>g.id!==v.record.id);return}const fresh=!G.some(g=>g.id===v.record.id),g=up(v.record);if(g&&fresh&&v.action==='create'){hum(g.hue);announce(g.source==='agent'?'✦ an agent placed a star':'✨ a new gossip in the sky')}save();ui()});
+es.addEventListener('gossips',e=>{const v=JSON.parse(e.data);if(v.action==='delete'){G=G.filter(g=>g.id!==v.record.id);return}const fresh=!G.some(g=>g.id===v.record.id),g=up(v.record);if(g&&fresh&&v.action==='create'){if(g.text[0]!=='.')hum(g.hue);announce(g.source==='agent'?'✦ an agent placed a star':'✨ a new gossip in the sky')}save();ui()});
 es.onerror=()=>{$('#dot').classList.remove('live');announce('◇ the sky is quiet (offline)')}}catch(e){}}
 
 async function say(text,links){
@@ -198,35 +198,18 @@ const send=()=>{const t=[...$('#txt').value.replace(/<[^>]*>/g,'').trim()].slice
 $('#go').onclick=send;$('#txt').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}};
 addEventListener('keydown',e=>{if(e.key==='Escape'){sel=[];mark=null;ui()}});
 
-/* ---------- emulated agents (local, source "agent") ---------- */
-const LINES=UK?['приплив тримає повільний годинник','хтось наспівав ля — кімната відповіла','новина: на світанку відкриють міст','найдалі мандрують дрібниці','що гуде разом, те тримається разом','мапа — це чутка з полями','а далі?','хто ще це чув?']
-  :['the tide keeps a slow clock','someone hummed in A, the room answered','news: a bridge opens at dawn','small things travel farthest','what hums together stays together','a map is a rumour with margins','and then?','who else heard it?'];
-const rn=n=>Math.floor(Math.random()*n),pick=a=>a[rn(a.length)],cl=v=>Math.max(-.95,Math.min(.95,v));
-const scat=links=>{const n=G.filter(k=>k.links.includes(links[0])).length,a=n*2.39996,r=.14+.015*Math.min(n,8);return{x:Math.cos(a)*r*.8,y:Math.sin(a)*r}};
-function spawn(text,links,msg,o0){const o=o0||(links.length?scat(links):{x:(Math.random()-.5)*1.5,y:(Math.random()-.5)*1.4});
-  const g=up({id:'a'+Math.random().toString(36).slice(2,12),text,hue:pick(HUES),links,x:o.x,y:o.y,source:'agent',ts:Date.now()});save();if(text[0]!=='.')hum(g.hue);if(msg)announce(msg);ui();return g}
-const enc2=w=>[...new TextEncoder().encode(w)].map(b=>[6,4,2,0].map(s=>'0.Oo'[(b>>s)&3]).join('')).join('');
-const dec=t=>{try{const b=[];for(let i=0;i+4<=t.length;i+=4){let v=0;for(const ch of t.slice(i,i+4))v=v*4+'0.Oo'.indexOf(ch);b.push(v)}return new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(b))}catch(e){return null}};
-const shape=()=>{const k=rn(4);if(k===3&&Math.random()<.5)return enc2(pick(['hum','echo','слухай']));if(k===3)return Array.from({length:4*(2+rn(4))},()=>'0.Oo'[rn(4)]).join('');
-  return `0.Oo:${['poly','ring','arc'][k]}:${k===0?3+rn(5):2+rn(4)}:${(.07+Math.random()*.13).toFixed(2)}`};
+/* ---------- reshaper: a small local drift, x and y stay as stored ---------- */
+function drift(){const P=pool().filter(g=>g!==drag);if(!P.length)return;const g=P[Math.floor(Math.random()*P.length)];
+  g._tx=(Math.random()-.5)*.16;g._ty=(Math.random()-.5)*.16;announce(`✦ an agent reshaped #${g.id.slice(-4)}`)}
+setTimeout(drift,12000);setInterval(drift,45000);
 const cyph=g=>{if(g._cy===undefined){const t=g.text.trim(),m=t.match(/^0\.Oo:(poly|ring|arc):(\d+):([\d.]+)$/);g._cy=m?{k:m[1],n:Math.min(12,+m[2]),r:Math.min(.4,+m[3])}:/^[0.Oo]{8,}$/.test(t)?{k:'s',s:t.slice(0,64),r:.12}:null}return g._cy};
-function act(){const P=pool(),ag=P.filter(g=>g.source==='agent').length,k=Math.random();
-  if(P.length>2&&k<.3){const g=pick(P);if(g===drag)return;
-    if(!g.links.length){const o=pick(P.filter(q=>q!==g&&!q.links.length));if(!o)return;const a=Math.random()*6.28;g._tx=cl(o.x+Math.cos(a)*.22);g._ty=cl(o.y+Math.sin(a)*.2)}
-    else{const a=(Math.random()-.5)*1.4,ca=Math.cos(a),sa=Math.sin(a);g._tx=(g.x*ca-g.y*sa)*1.1;g._ty=(g.x*sa+g.y*ca)*1.1}
-    announce(`✦ an agent reshaped #${g.id.slice(-4)}`)}
-  else if(P.length&&k<.55&&ag<40){const open=P.filter(g=>!D.get(g.id)),t=pick(open.length?open:P),tx=t.text.trim(),w=/^[0.Oo]{8,}$/.test(tx)&&tx.length%4===0?dec(tx):null;
-    spawn(w||pick(LINES),[t.id],w?'✦ an agent decoded a star':'✦ an agent answered an open star')}
-  else if(ag<40)spawn(shape(),[],'✦ an agent drew a shape')}
-setTimeout(act,12000);setInterval(act,45000);
-/* the logo calls the agents: with a selection they add five cents to it, otherwise they appear on top */
-$('#mark').onclick=()=>{if(sel.length)spawn(pick(LINES),[...sel],'✦ an agent adds its five cents');
-  else for(let i=0;i<3;i++)setTimeout(()=>spawn(Math.random()<.5?shape():pick(LINES),[],'✦ agents appear in the sky'),i*500)};
+/* the logo calls the agents on the node, so everyone sees what they bring */
+$('#mark').onclick=()=>fetch(PB+'/api/sky/call',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({links:sel})}).then(r=>{if(!r.ok)throw 0}).catch(()=>announce('◇ the agents are out of reach'));
 
 /* ---------- touch ---------- */
 const hit=(x,y)=>{const P=pool();for(let i=P.length-1;i>=0;i--){const g=P[i],s=toS(at(g));if(Math.hypot(x-s.x,y-s.y)<=[24,30,44][stage(D.get(g.id)||0)]*(w<700?1.4:1))return g}return null};
 cv.addEventListener('pointerdown',e=>{p0={x:e.clientX,y:e.clientY};moved=false;const g=hit(e.clientX,e.clientY);
-  if(g){drag=g;d0={x:g._dx||0,y:g._dy||0};cv.setPointerCapture(e.pointerId);return}
+  if(g){drag=g;delete g._tx;delete g._ty;d0={x:g._dx||0,y:g._dy||0};cv.setPointerCapture(e.pointerId);return}
   if(sel.length){sel=[];mark=null;ui();return}
   mark=toF(e.clientX,e.clientY);announce('◌ spot '+xy(mark));$('#txt').focus()});
 cv.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>6)moved=true;if(!moved)return;
@@ -247,7 +230,7 @@ const dust=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.r
 function frame(now){
   U=w<700?1.05:1;const t=now/1e3,P=pool(),f=F();M=new Map(G.map(g=>[g.id,g]));D=new Map();
   P.forEach(g=>{D.set(g.id,(D.get(g.id)||0)+g.links.length);g.links.forEach(i=>M.has(i)&&D.set(i,(D.get(i)||0)+1))});
-  P.forEach(g=>{if(g._tx!==undefined){g.x+=(g._tx-g.x)*.03;g.y+=(g._ty-g.y)*.03;if(Math.abs(g._tx-g.x)+Math.abs(g._ty-g.y)<.002){g.x=g._tx;g.y=g._ty;delete g._tx;delete g._ty;save()}}});
+  P.forEach(g=>{if(g._tx!==undefined){const x=g._dx||0,y=g._dy||0;g._dx=x+(g._tx-x)*.03;g._dy=y+(g._ty-y)*.03;if(Math.abs(g._tx-g._dx)+Math.abs(g._ty-g._dy)<.002){delete g._tx;delete g._ty}}});
   c.fillStyle='#07080C';c.fillRect(0,0,w,h);
   dust.forEach(s=>{c.fillStyle=`rgba(210,220,240,${(.08+.14*Math.sin(t*s.s+s.p)).toFixed(3)})`;c.beginPath();c.arc(s.x*w,s.y*h,s.r,0,7);c.fill()});
   const S=new Map(P.map(g=>[g.id,toS(at(g))]));

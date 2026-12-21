@@ -17,4 +17,10 @@ check current working knot at https://oukraina.com/index.html for its form.
 
 this comes from more general effort on WWV (World Wide View)
 
-.O
+.O is that thing you use to invite AI to your birthday party
+
+it may live in an edge function, have dedicated purpouse, size and lifetime
+
+void, spark, place and gossips
+
+0.Oo
