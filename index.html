@@ -47,6 +47,8 @@ header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right
 #hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;display:flex;gap:6px}
 #hud button{background:rgba(12,15,24,.76);border:1px solid rgba(255,255,255,.1);color:rgba(226,234,248,.72);border-radius:99px;padding:4px 10px;font-size:11px;cursor:pointer}
 #hud button.on{border-color:rgba(125,211,252,.55);color:#7DD3FC}
+/* copyleft: a mirrored © */
+.cl{display:inline-block;transform:scaleX(-1);font-weight:400;font-size:1.15em;line-height:1;margin-right:2px}
 #sheet{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);width:min(420px,calc(100vw - 24px));background:rgba(9,12,20,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 50px rgba(0,0,0,.85)}
 #thread{max-height:190px;overflow-y:auto;display:none;flex-direction:column;gap:6px;touch-action:pan-y}
 #thread.open{display:flex}
@@ -63,6 +65,7 @@ header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right
 #in input{font-size:16px;flex:1;min-width:0;background:none;border:0;outline:0;color:#F4F7FC;font-size:16px;font-weight:300;user-select:text;-webkit-user-select:text}
 #in button{width:26px;height:26px;border-radius:50%;border:1px solid rgba(246,211,101,.4);background:rgba(246,211,101,.15);color:#F6D365;font-size:11px;cursor:pointer}
 @media(max-width:700px){
+  header{top:calc(env(safe-area-inset-top,0px) + 60px)}
 #mark{font-size:26px;padding:4px 10px}#dot{width:11px;height:11px;margin:0 14px 0 4px}
 #hint{font-size:14px}
 #hud button{font-size:15px;padding:8px 14px;min-height:38px}
@@ -82,7 +85,7 @@ header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right
   <button id="mark" aria-label="Oukraina"><b id="dot"></b>Oukraina</button>
   <div id="hint"></div>
 </header>
-<div id="hud"><button id="ai">⎘ ai</button><button id="ls">☰</button><button id="snd" class="on">♪</button><button id="vl">0.Oo</button></div>
+<div id="hud"><button id="ai" aria-label="Make your own with AI: copy instructions" title="make your own with AI"><b class="cl">©</b>AI</button><button id="ls">☰</button><button id="snd" class="on">♪</button><button id="vl">0.Oo</button></div>
 <div id="sheet">
   <div id="thread"></div>
   <div id="sw"></div>
@@ -141,8 +144,8 @@ const hum=hh=>chord(root(hh),[0,4,7,10],48,.07,1.6,.07);
 const rest=hh=>{const r=root(hh);chord(r,[0,4,7,10],48,.05,1.2,.05);setTimeout(()=>chord((r+5)%12,[0,4,7,11],43,.12,3.2,.08),900)};
 $('#snd').onclick=e=>{snd=!snd;e.target.classList.toggle('on',snd);if(snd)ac();announce(snd?'♪ stars hum':'♪ silence')};
 $('#ai').onclick=async()=>{const o=location.protocol.startsWith('http')?location.origin:'https://oukraina.com',
-  t=`I want my own .Oukraina, a night sky of gossip. Read ${o}/agent-ready.md and walk me through it one step at a time. Start on my own machine. Ask me before anything that costs money or touches DNS or my credentials.`;
-  try{await navigator.clipboard.writeText(t);announce('✦ copied: hand it to your agent')}catch(e){prompt('Hand this to your agent',t)}};
+  t=`Read ${o}/agent-ready.md and follow it to start my own .Oukraina gossip knot.`;
+  try{await navigator.clipboard.writeText(t);announce('✦ copied: hand it to your agent');const b=$('#ai');b.textContent='✓';setTimeout(()=>b.innerHTML='<b class="cl">©</b>AI',2200)}catch(e){prompt('Hand this to your agent',t)}};
 $('#ls').onclick=e=>{lst=!lst;e.target.classList.toggle('on',lst);ui()};
 $('#vl').onclick=e=>{veil=!veil;e.target.classList.toggle('on',veil);announce(veil?'0.Oo veil on':'raw text unveiled');ui()};
 
