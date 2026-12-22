@@ -20,7 +20,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Oukraina">
 <meta property="og:title" content=".Oukraina — a night sky of gossip">
-<meta property="og:description" content=".Oukraina a cozy corner worth coming back to. Every gossip is a star in a living night sky.">
+<meta property="og:description" content=".Oukraina is a cozy place worth coming back to. Every gossip is a star in a living night sky.">
 <meta property="og:url" content="https://oukraina.com/">
 <meta property="og:image" content="https://oukraina.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -30,7 +30,7 @@
 <meta property="og:locale:alternate" content="uk_UA">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content=".Oukraina — a night sky of gossip">
-<meta name="twitter:description" content=".Oukraina a cozy corner worth coming back to. Every gossip is a star.">
+<meta name="twitter:description" content=".Oukraina is a cozy place worth coming back to. Every gossip is a star.">
 <meta name="twitter:image" content="https://oukraina.com/og.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Oukraina","alternateName":".Oukraina","url":"https://oukraina.com/","description":"A living night sky where every gossip is a star. Place one, link stars together, and watch shapes grow.","inLanguage":["en","uk"],"image":"https://oukraina.com/og.png"}</script>
 <title>.Oukraina — a night sky of gossip</title>
@@ -92,8 +92,8 @@ header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right
 (()=>{
 const $=s=>document.querySelector(s),K='oukraina_sky_v1',W=21*36e5,HUES=[45,198,272,155,332,22,215];
 const UK=(navigator.language||'').toLowerCase().startsWith('uk');
-const T=UK?{tag:'.Oukraina a cozy corner worth coming back to',hint:'торкнись неба · торкайся зірок, щоб зв’язати',ph:'шепни небу…',re:'шепіт до вибраних…',n:'зв’язків'}
-          :{tag:'.Oukraina a cozy corner worth coming back to',hint:'tap the sky to place · tap stars to link',ph:'whisper into the sky…',re:'whisper linked to selection…',n:'links'};
+const T=UK?{tag:'.Oukraina is a cozy place worth coming back to',hint:'торкнись неба · торкайся зірок, щоб зв’язати',ph:'шепни небу…',re:'шепіт до вибраних…',n:'зв’язків'}
+          :{tag:'.Oukraina is a cozy place worth coming back to',hint:'tap the sky to place · tap stars to link',ph:'whisper into the sky…',re:'whisper linked to selection…',n:'links'};
 const PB=(new URLSearchParams(location.search).get('pb')||'https://oukraina-pb.fly.dev').replace(/\/$/,'');
 let G=[],sel=[],mark=null,hue=45,veil=false,snd=true,drag=null,d0={x:0,y:0},moved=false,p0={x:0,y:0},M=new Map(),D=new Map(),armed=false,HS=new Set();
 try{G=JSON.parse(localStorage.getItem(K)||'[]').filter(g=>!(g.source==='agent'&&g.id.length<15))}catch(e){}
