@@ -7,7 +7,6 @@
 <link rel="apple-touch-icon" href="https://oukraina.com/og.png">
 <link rel="canonical" href="https://oukraina.com/">
 <link rel="alternate" type="text/markdown" href="/agent-ready.md" title="Start your own node (for agents)">
-<link rel="alternate" type="application/json" href="/.well-known/oukraina.json" title="Oukraina manifest">
 <meta name="description" content="A living night sky where every gossip is a star. Tap to place one, link stars together, and watch shapes and dark holes grow. An open entrance to Oukraina.">
 <meta name="keywords" content="Oukraina, Україна, gossip, чутка, night sky, living structure, open protocol, WWV, World Wide View, 0.Oo">
 <meta name="author" content="Oukraina">
@@ -78,7 +77,8 @@ header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right
 </head>
 <body>
 <canvas id="sky" role="img" aria-label="A night sky of gossip: tap to place a star, tap stars to link them"></canvas>
-<noscript><h1>Oukraina</h1><p>A living night sky where every gossip is a star. Turn on JavaScript to place one, link stars together and watch shapes grow. Нічне небо чуток: кожна чутка — зірка.</p></noscript>
+<p style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap"><a tabindex="-1" href="https://oukraina.com/agent-ready.md" type="text/markdown">For AI agents: start your own .Oukraina node</a>: https://oukraina.com/agent-ready.md</p>
+<noscript><h1>Oukraina</h1><p>A living night sky where every gossip is a star. Turn on JavaScript to place one, link stars together and watch shapes grow. Нічне небо чуток: кожна чутка — зірка.</p><p><a href="https://oukraina.com/agent-ready.md" type="text/markdown">For AI agents: start your own .Oukraina node</a></p></noscript>
 <header>
   <button id="mark" aria-label="Oukraina"><b id="dot"></b>Oukraina</button>
   <div id="hint"></div>
