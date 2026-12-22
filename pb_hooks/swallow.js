@@ -8,10 +8,10 @@ const SPOTS = {
   morning: { x: 0.5, y: -0.25 },
   evening: { x: -0.5, y: -0.25 },
 }
+const JITTER_R = 0.06
 const MODEL = "claude-haiku-5-5"
 
-const SYSTEM = `переглянь що там у світі для .Oukraina, відповідай лише JSON: [{"text":"","hue":"0-360"}].`
-
+const SYSTEM = `ти — ластівка .Oukraina в точці geo: 50.5, 30.5. які чутки в небі протягом 12 годин, до 135 символів`
 
 // console.log -> fly logs, $app.logger() -> PocketBase dashboard
 function log(msg) {
@@ -24,90 +24,81 @@ function fail(msg) {
   try { $app.logger().error("swallow: " + msg) } catch (e) {}
 }
 
-
 function ask(part) {
   const key = $os.getenv("ANTHROPIC_API_KEY")
   log("asking " + MODEL + " (" + part + "), key " + (key ? "present, length " + key.length : "MISSING"))
   const started = Date.now()
+
   const res = $http.send({
     url: "https://api.anthropic.com/v1/messages",
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "x-api-key": $os.getenv("ANTHROPIC_API_KEY"),
+      "x-api-key": key,
       "anthropic-version": "2023-06-01",
     },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 3000,
+      max_tokens: 1500,
       system: SYSTEM,
-      tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 1 }],
       messages: [
         {
           role: "user",
-          content: "*.O",
+          content: `*.O (${part})`,
         },
       ],
     }),
-    timeout: 120,
+    timeout: 60,
   })
   log("api answered " + res.statusCode + " after " + (Date.now() - started) + " ms")
   if (res.statusCode !== 200) {
     fail("api said " + res.statusCode + " " + JSON.stringify(res.json || res.raw).slice(0, 300))
-    return []
+    return ""
   }
-  log("stop_reason " + res.json.stop_reason + ", usage " + JSON.stringify(res.json.usage))
-  log("blocks " + res.json.content.map((b) => b.type).join(", "))
-  res.json.content.forEach((b, i) => {
-    if (b.type === "text") log("text[" + i + "] " + String(b.text).slice(0, 300))
-    if (b.type === "web_search_tool_result") log("search[" + i + "] " + JSON.stringify(b.content).slice(0, 200))
-  })
+  if (!res.json || !Array.isArray(res.json.content)) {
+    fail("non-JSON response from API: " + String(res.raw).slice(0, 300))
+    return ""
+  }
   const blocks = res.json.content.filter((b) => b.type === "text")
   if (!blocks.length) {
     fail("no text block in the answer")
-    return []
+    return ""
   }
-  const last = blocks[blocks.length - 1].text
-  const m = last.match(/\[[\s\S]*\]/)
-  if (!m) {
-    fail("no JSON in the answer, it said: " + last.slice(0, 300))
-    return []
-  }
-  try {
-    return JSON.parse(m[0])
-  } catch (e) {
-    fail("could not read its own answer: " + m[0].slice(0, 300))
-    return []
-  }
+  return String(blocks[blocks.length - 1].text || "")
 }
 
-function clamp(n, lo, hi) {
-  n = Number(n)
-  if (isNaN(n)) n = (lo + hi) / 2
-  return Math.min(hi, Math.max(lo, n))
+function jitteredSpot(spot) {
+  const angle = Math.random() * Math.PI * 2
+  const dist = Math.sqrt(Math.random()) * JITTER_R
+  return {
+    x: Number((spot.x + Math.cos(angle) * dist).toFixed(4)),
+    y: Number((spot.y + Math.sin(angle) * dist).toFixed(4)),
+  }
 }
 
 module.exports = {
   run: (part) => {
     try {
       log("start, part = " + part)
-      const items = ask(part).slice(0, 1)
-      log("items " + JSON.stringify(items).slice(0, 300))
-      const col = $app.findCollectionByNameOrId("gossips")
 
-      items.forEach((g) => {
-        if (!g || !g.text) return fail("item without text: " + JSON.stringify(g))
-        const spot = SPOTS[part]
-        const r = new Record(col)
-        // мітка для GUI: знак перед текстом, ранок ☼ або вечір ☾
-        r.set("text", (part === "morning" ? "☼ " : "☾ ") + String(g.text).trim())
-        r.set("hue", clamp(g.hue, 0, 360))
-        r.set("source", SOURCE)
-        r.set("x", spot.x)
-        r.set("y", spot.y)
-        $app.save(r)
-        log("saved " + r.id + ": " + r.getString("text"))
-      })
+      const raw = ask(part)
+      const body = raw.replace(/\s+/g, " ").replace(/^["«“]|["»”]$/g, "").trim()
+      if (!body) return fail("empty text from model")
+
+      const col = $app.findCollectionByNameOrId("gossips")
+      const pos = jitteredSpot(SPOTS[part])
+      const prefix = part === "morning" ? "☼ " : "☾ "
+      const fullText = Array.from(prefix + body).slice(0, 140).join("")
+      const hue = Math.floor(Math.random() * 361)
+
+      const r = new Record(col)
+      r.set("text", fullText)
+      r.set("hue", hue)
+      r.set("source", SOURCE)
+      r.set("x", pos.x)
+      r.set("y", pos.y)
+      $app.save(r)
+      log("saved " + r.id + " at (" + pos.x + ", " + pos.y + ") hue=" + hue + ": " + r.getString("text"))
       log("done")
     } catch (e) {
       fail("fell: " + e)
