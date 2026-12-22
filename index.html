@@ -141,7 +141,7 @@ const hum=hh=>chord(root(hh),[0,4,7,10],48,.07,1.6,.07);
 const rest=hh=>{const r=root(hh);chord(r,[0,4,7,10],48,.05,1.2,.05);setTimeout(()=>chord((r+5)%12,[0,4,7,11],43,.12,3.2,.08),900)};
 $('#snd').onclick=e=>{snd=!snd;e.target.classList.toggle('on',snd);if(snd)ac();announce(snd?'♪ stars hum':'♪ silence')};
 $('#ai').onclick=async()=>{const o=location.protocol.startsWith('http')?location.origin:'https://oukraina.com',
-  t=`Read ${o}/agent-ready.md and follow it to start my own Oukraina gossip node. Ask me before anything that costs money or touches DNS or my credentials.`;
+  t=`I want my own .Oukraina, a night sky of gossip. Read ${o}/agent-ready.md and walk me through it one step at a time. Start on my own machine. Ask me before anything that costs money or touches DNS or my credentials.`;
   try{await navigator.clipboard.writeText(t);announce('✦ copied: hand it to your agent')}catch(e){prompt('Hand this to your agent',t)}};
 $('#ls').onclick=e=>{lst=!lst;e.target.classList.toggle('on',lst);ui()};
 $('#vl').onclick=e=>{veil=!veil;e.target.classList.toggle('on',veil);announce(veil?'0.Oo veil on':'raw text unveiled');ui()};
