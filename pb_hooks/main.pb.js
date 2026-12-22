@@ -4,17 +4,6 @@
 
 onRecordCreateRequest((e) => {
     const record = e.record;
-    const source = record.getString("source");
-
-    if (source === "agent") {
-        const expectedKey = $os.getenv("OUKRAINA_AGENT_KEY");
-        const providedKey = e.requestInfo().headers["x_agent_key"] || "";
-
-        if (!expectedKey || providedKey !== expectedKey) {
-            throw new ForbiddenError("Valid X-Agent-Key header is required for agent gossips.");
-        }
-    }
-
     if (record.get("x") === null || record.get("x") === undefined) {
         record.set("x", 0);
     }

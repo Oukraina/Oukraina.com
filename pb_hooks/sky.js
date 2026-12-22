@@ -4,7 +4,9 @@ const rn = n => Math.floor(Math.random() * n), pick = a => a[rn(a.length)];
 
 const pool = () => $app.findRecordsByFilter("gossips", "created >= {:k}", "-created", 100, 0,
   { k: new Date(Date.now() - W).toISOString().replace("T", " ") }).filter(r => r);
-const room = P => P.filter(r => r.getString("source") === "agent").length < CAP;
+/* the cap counts only the node's own stars, so visiting agents can't use it up */
+const mine = () => JSON.parse($app.store().get("mine") || "[]").filter(t => t > Date.now() - W);
+const room = () => mine().length < CAP;
 const links = r => r.getStringSlice("links");
 
 /* 0.Oo: every byte as four symbols (no TextEncoder in hooks) */
@@ -57,6 +59,7 @@ function place(text, to, P) {
   r.set("y", +y.toFixed(4));
   r.set("source", "agent");
   $app.save(r);
+  $app.store().set("mine", JSON.stringify([...mine(), Date.now()]));
 }
 
 /* decoder if the star is veiled, responder otherwise */
@@ -67,7 +70,7 @@ function answer(t, to, P) {
 
 function act() {
   const P = pool();
-  if (!room(P)) return;
+  if (!room()) return;
   const busy = new Set();
   P.forEach(r => links(r).forEach(i => { busy.add(i); busy.add(r.id); }));
   const S = P.filter(speakable), open = S.filter(r => !busy.has(r.id));
@@ -78,7 +81,7 @@ function act() {
 /* the .O mark: with a selection one reply to it, otherwise one new star */
 function call(ids) {
   const P = pool();
-  if (!room(P)) return;
+  if (!room()) return;
   const sel = P.filter(r => Array.from(ids || []).includes(r.id));
   if (sel.length) {
     const S = sel.filter(speakable);
