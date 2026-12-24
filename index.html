@@ -92,6 +92,8 @@ html,body{background:#070B16}
 #uni button{flex:none;min-width:38px;height:38px;background:none;border:0;border-radius:8px;color:#E8EEF9;font-size:20px;cursor:pointer}
 #uni button.a{background:#22304F}
 #in button#sym{width:36px;background:none;color:#FFD500;font-size:18px}
+/* the chosen one, easy to find in the list */
+#thread .row.f{background:#1B2747;border-left:4px solid var(--c);border-radius:8px}
 </style>
 </head>
 <body>
@@ -197,7 +199,7 @@ function row(g,f,tap){
   const t=document.createElement('div');t.className='txt'+(veil?' v':'');veil?t.textContent=enc(g.text):rich(t,g.text);
   d.append(m,t);if(tap){d.style.cursor='pointer';d.onclick=e=>{if(e.target.tagName!=='A')tap()}}return d;
 }
-let lst=false,wasL=false,want=location.hash.slice(1); // the gossip a link asks for
+let seenSel='',lst=false,wasL=false,want=location.hash.slice(1); // the gossip a link asks for
 const unhash=()=>{if(!want&&location.hash)history.replaceState(null,'',location.pathname+location.search)};
 function ui(){
   const P=pool();sel=sel.filter(id=>P.some(g=>g.id===id));if(sel.length)want='';const th=$('#thread'),keep=th.scrollTop;th.innerHTML='';
@@ -207,7 +209,11 @@ function ui(){
   if(lst){
     P.forEach(g=>th.append(row(g,sel.includes(g.id),()=>{sel=sel.includes(g.id)?sel.filter(i=>i!==g.id):[...sel,g.id];ui()})));
     sel.length===1?history.replaceState(null,'','#'+sel[0]):unhash();
-    th.scrollTop=wasL?keep:th.scrollHeight;wasL=true;return}
+    th.scrollTop=wasL?keep:th.scrollHeight;
+    const now=sel.join(),on=th.querySelector('.row.f');
+    if(on&&(!wasL||now!==seenSel)){const a=on.getBoundingClientRect(),b=th.getBoundingClientRect();
+      if(a.top<b.top||a.bottom>b.bottom)th.scrollTop+=a.top-b.top-(b.height-a.height)/2}
+    seenSel=now;wasL=true;return}
   wasL=false;
   const f=P.find(g=>g.id===sel[0]);
   if(sel.length===1){history.replaceState(null,'','#'+f.id);th.append(row(f,1));P.filter(g=>g.id!==f.id&&(f.links.includes(g.id)||g.links.includes(f.id))).sort((a,b)=>a.ts-b.ts).forEach(g=>th.append(row(g,0,()=>{sel=[g.id];ui()})))}
