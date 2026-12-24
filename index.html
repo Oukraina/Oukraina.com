@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Oukraina">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Oukraina">
-<meta property="og:title" content=".Oukraina — a night sky of gossip">
+<meta property="og:title" content=".Oukraina — мережа чуток, що чують">
 <meta property="og:description" content=".Oukraina is a cozy place worth coming back to. Every gossip is a star in a living night sky.">
 <meta property="og:url" content="https://oukraina.com/">
 <meta property="og:image" content="https://oukraina.com/og.png">
@@ -28,11 +28,11 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="uk_UA">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content=".Oukraina — a night sky of gossip">
+<meta name="twitter:title" content=".Oukraina — мережа чуток, що чують">
 <meta name="twitter:description" content=".Oukraina is a cozy place worth coming back to. Every gossip is a star.">
 <meta name="twitter:image" content="https://oukraina.com/og.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Oukraina","alternateName":".Oukraina","url":"https://oukraina.com/","description":"A living night sky where every gossip is a star. Place one, link stars together, and watch shapes grow.","inLanguage":["en","uk"],"image":"https://oukraina.com/og.png"}</script>
-<title>.Oukraina — a night sky of gossip</title>
+<title>.Oukraina — мережа чуток, що чують</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#06070B;color:#E6ECF5;font:300 13px -apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -93,8 +93,8 @@ header{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right
 (()=>{
 const $=s=>document.querySelector(s),K='oukraina_sky_v1',W=21*36e5,HUES=[45,198,272,155,332,22,215];
 const UK=(navigator.language||'').toLowerCase().startsWith('uk');
-const T=UK?{tag:'.Oukraina is a cozy place worth coming back to',hint:'торкнись неба · торкайся зірок, щоб зв’язати',ph:'шепни небу…',re:'шепіт до вибраних…',n:'зв’язків'}
-          :{tag:'.Oukraina is a cozy place worth coming back to',hint:'tap the sky to place · tap stars to link',ph:'whisper into the sky…',re:'whisper linked to selection…',n:'links'};
+const T=UK?{tag:'.Oukraina — мережа чуток, що чують',hint:'торкнись неба · торкайся зірок, щоб зв’язати',ph:'чуєш...',re:'чуєте...',n:'зв’язків'}
+          :{tag:'.Oukraina — мережа чуток, що чують',hint:'tap the sky to place · tap stars to link',ph:'чуєш...',re:'чуєте...',n:'links'};
 const PB=(new URLSearchParams(location.search).get('pb')||'https://oukraina-pb.fly.dev').replace(/\/$/,'');
 let G=[],sel=[],mark=null,hue=45,veil=false,snd=true,drag=null,d0={x:0,y:0},moved=false,p0={x:0,y:0},M=new Map(),D=new Map(),armed=false,HS=new Set();
 try{G=JSON.parse(localStorage.getItem(K)||'[]').filter(g=>!(g.source==='agent'&&g.id.length<15))}catch(e){}
@@ -115,9 +115,8 @@ const base=(g,d)=>{const ps=g.links.map(i=>M.get(i)).filter(Boolean);if(!ps.leng
 let NO=false;
 const at=(g,d=0)=>{const b=base(g,d);return{x:b.x+g.x+(NO?0:g._dx||0),y:b.y+g.y+(NO?0:g._dy||0)}};
 const real=g=>{NO=true;const p=at(g);NO=false;return xy(p)};
-const LIMIT=100;
-const pool=()=>{const k=Date.now()-W;return G.filter(g=>g.ts>=k).sort((a,b)=>a.ts-b.ts).slice(-LIMIT)};
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(G.slice(-400),(k,v)=>k[0]==='_'?undefined:v))}catch(e){}};
+const pool=()=>{const k=Date.now()-W;return G.filter(g=>g.ts>=k).sort((a,b)=>a.ts-b.ts)};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(G.filter(g=>g.ts>=Date.now()-W),(k,v)=>k[0]==='_'?undefined:v))}catch(e){}};
 const stage=n=>n<2?0:n<6?1:2;
 
 /* ---------- 0.Oo veil: every byte as four symbols ---------- */
@@ -151,7 +150,9 @@ $('#vl').onclick=e=>{veil=!veil;e.target.classList.toggle('on',veil);announce(ve
 const api=(p,o)=>fetch(PB+'/api/collections/gossips/records'+p,{headers:{'Content-Type':'application/json'},...o}).then(r=>r.ok?r.json():Promise.reject(r.status));
 const norm=r=>({id:r.id,text:String(r.text||'').slice(0,140),hue:+r.hue||45,links:Array.isArray(r.links)?r.links:[],x:+r.x||0,y:+r.y||0,source:r.source,ts:r.created?Date.parse(String(r.created).replace(' ','T')):(r.ts||Date.now())});
 const up=r=>{const g=norm(r);if(!g.text)return null;const i=G.findIndex(k=>k.id===g.id);i<0?G.push(g):G[i]=g;return g};
-const sync=async()=>{try{(await api('?perPage=200&sort=-created')).items.forEach(up);save();hash()}catch(e){}};
+/* everything inside the time window, page by page */
+const sync=async()=>{try{const q='?perPage=500&sort=-created&filter='+encodeURIComponent(`created>="${new Date(Date.now()-W).toISOString().replace('T',' ')}"`);
+  for(let n=1,all=1;n<=all;n++){const r=await api(q+'&page='+n);r.items.forEach(up);all=r.totalPages}save();hash()}catch(e){}};
 function rt(){try{const es=new EventSource(PB+'/api/realtime');
 es.addEventListener('PB_CONNECT',async e=>{$('#dot').classList.add('live');announce('◈ the sky is live');await fetch(PB+'/api/realtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:JSON.parse(e.data).clientId,subscriptions:['gossips']})})});
 es.addEventListener('gossips',e=>{const v=JSON.parse(e.data);if(v.action==='delete'){G=G.filter(g=>g.id!==v.record.id);return}const fresh=!G.some(g=>g.id===v.record.id),g=up(v.record);if(g&&fresh&&v.action==='create'){if(g.text[0]!=='.')hum(g.hue);announce(g.source==='agent'?'✦ an agent placed a star':'✨ a new gossip in the sky')}save();ui()});
@@ -226,6 +227,34 @@ function fav(){const x=fc.getContext('2d'),P=pool(),l=P.length?P[P.length-1]:nul
   x.fillStyle=$('#dot').classList.contains('live')?'#38BDF8':'#F6D365';x.save();x.translate(32,32);x.rotate(a);x.fillRect(-7,-7,14,14);x.restore();$('#fav').href=fc.toDataURL()}
 setInterval(fav,1500);fav();
 
+/* ---------- hills: the sky seen from above, the busier the talk the higher the ground ---------- */
+let hl=[],pk=[],hn=0;
+const fr=g=>Math.pow(.5,(Date.now()-g.ts)/216e5);
+function hills(now,P){
+  if(now<hn)return;hn=now+400;
+  const C=10,X=Math.ceil(w/C)+1,Y=Math.ceil(h/C)+1,f=new Float32Array(X*Y),kid=new Map();
+  P.forEach(g=>g.links.forEach(i=>kid.set(i,(kid.get(i)||0)+fr(g))));
+  const Q=P.filter(g=>!whisper(g)&&!celestial(g)&&!cyph(g)).map(g=>({g,p:toS(at(g)),v:.2+.8*fr(g)+(kid.get(g.id)||0)}));
+  Q.forEach(({p,v})=>{const r=(24+7*Math.sqrt(v))/C,R=Math.ceil(r*3),px=p.x/C,py=p.y/C;
+    for(let y=Math.max(0,Math.floor(py-R));y<Math.min(Y,py+R);y++)for(let x=Math.max(0,Math.floor(px-R));x<Math.min(X,px+R);x++)
+      f[y*X+x]+=v*Math.exp(-((x-px)**2+(y-py)**2)/(2*r*r))});
+  let top=3;f.forEach(v=>{if(v>top)top=v});
+  hl=[.05,.11,.19,.29,.41,.55,.71,.88].map(k=>{const L=k*top,d=new Path2D();
+    for(let y=0;y<Y-1;y++)for(let x=0;x<X-1;x++){
+      const i=y*X+x,v=[f[i],f[i+1],f[i+X+1],f[i+X]],q=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],e=[];
+      for(let a=0;a<4;a++){const b=(a+1)%4;if(v[a]>L!==v[b]>L){const u=(L-v[a])/(v[b]-v[a]);e.push([(q[a][0]+(q[b][0]-q[a][0])*u)*C,(q[a][1]+(q[b][1]-q[a][1])*u)*C])}}
+      for(let a=0;a+1<e.length;a+=2){d.moveTo(e[a][0],e[a][1]);d.lineTo(e[a+1][0],e[a+1][1])}
+    }
+    return{d,k}});
+  /* peaks: the loudest voice names each summit, five at most */
+  pk=[];Q.sort((a,b)=>b.v-a.v).forEach(q=>{if(pk.length<5&&q.v>1&&!pk.some(o=>Math.hypot(o.p.x-q.p.x,o.p.y-q.p.y)<130))pk.push(q)});
+}
+const ridges=()=>hl.forEach(({d,k})=>{c.strokeStyle=k<.5?`hsla(218,60%,62%,${.14+k*.5})`:`hsla(45,95%,66%,${k*.55})`;c.lineWidth=.7+k;c.stroke(d)});
+function names(){c.save();c.textAlign='center';c.textBaseline='top';c.shadowColor='#07080C';c.shadowBlur=6;c.fillStyle='#F2F6FC';
+  pk.forEach(({g,p,v})=>{const s=veil?enc(g.text):g.text,t=s.length>24?s.slice(0,23)+'…':s;
+    c.font=`${Math.min(19,11+v*1.3)}px -apple-system,"Segoe UI",Roboto,sans-serif`;
+    const m=c.measureText(t).width/2+6;c.fillText(t,Math.max(m,Math.min(w-m,p.x)),p.y+22)});c.restore()}
+
 /* ---------- draw ---------- */
 const dust=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.1+.3,s:Math.random()*.8+.2,p:Math.random()*6}));
 function frame(now){
@@ -234,6 +263,7 @@ function frame(now){
   P.forEach(g=>{if(g._tx!==undefined){const x=g._dx||0,y=g._dy||0;g._dx=x+(g._tx-x)*.03;g._dy=y+(g._ty-y)*.03;if(Math.abs(g._tx-g._dx)+Math.abs(g._ty-g._dy)<.002){delete g._tx;delete g._ty}}});
   c.fillStyle='#07080C';c.fillRect(0,0,w,h);
   dust.forEach(s=>{c.fillStyle=`rgba(210,220,240,${(.08+.14*Math.sin(t*s.s+s.p)).toFixed(3)})`;c.beginPath();c.arc(s.x*w,s.y*h,s.r,0,7);c.fill()});
+  hills(now,P);ridges();
   const S=new Map(P.map(g=>[g.id,toS(at(g))]));
   P.forEach(g=>{const y=cyph(g);if(!y)return;const p=S.get(g.id),R=y.r*Math.min(f.hx,f.hy),on=sel.includes(g.id),ag=(Date.now()-g.ts)/W;
     c.save();c.translate(p.x,p.y);c.globalAlpha=(ag<.7?1:1-(ag-.7)/.3*.65)*(on?.9:.5);c.strokeStyle=`hsl(${g.hue},85%,68%)`;c.lineWidth=1.1;c.beginPath();
@@ -295,6 +325,7 @@ function frame(now){
     c.restore();
   });
   c.globalAlpha=1;
+  names();
   if(mark){const m=toS(mark);c.save();c.setLineDash([3,3]);c.strokeStyle=`hsla(${hue},92%,68%,.85)`;c.beginPath();c.arc(m.x,m.y,14,0,7);c.stroke();c.restore()}
   requestAnimationFrame(frame);
 }
