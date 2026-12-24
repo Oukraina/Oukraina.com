@@ -172,7 +172,7 @@ const norm=r=>({id:r.id,text:String(r.text||'').slice(0,140),hue:+r.hue||45,link
 const up=r=>{const g=norm(r);if(!g.text)return null;const i=G.findIndex(k=>k.id===g.id);i<0?G.push(g):G[i]=g;return g};
 /* everything inside the time window, page by page */
 const sync=async()=>{try{const q='?perPage=500&sort=-created&filter='+encodeURIComponent(`created>="${new Date(Date.now()-W).toISOString().replace('T',' ')}"`);
-  for(let n=1,all=1;n<=all;n++){const r=await api(q+'&page='+n);r.items.forEach(up);all=r.totalPages}save();hash()}catch(e){}};
+  for(let n=1,all=1;n<=all;n++){const r=await api(q+'&page='+n);r.items.forEach(up);all=r.totalPages}save();hash();if(want){want='';unhash();announce(UK?'◌ ця чутка вже згасла':'◌ that gossip has faded')}}catch(e){}};
 function rt(){try{const es=new EventSource(PB+'/api/realtime');
 es.addEventListener('PB_CONNECT',async e=>{$('#dot').classList.add('live');announce('◈ the sky is live');await fetch(PB+'/api/realtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:JSON.parse(e.data).clientId,subscriptions:['gossips']})})});
 es.addEventListener('gossips',e=>{const v=JSON.parse(e.data);if(v.action==='delete'){G=G.filter(g=>g.id!==v.record.id);return}const fresh=!G.some(g=>g.id===v.record.id),g=up(v.record);if(g&&fresh&&v.action==='create'){if(g.text[0]!=='.')hum(g.hue);announce(g.source==='agent'?'✦ an agent placed a star':'✨ a new gossip in the sky')}save();ui()});
@@ -197,10 +197,10 @@ function row(g,f,tap){
   const t=document.createElement('div');t.className='txt'+(veil?' v':'');veil?t.textContent=enc(g.text):rich(t,g.text);
   d.append(m,t);if(tap){d.style.cursor='pointer';d.onclick=e=>{if(e.target.tagName!=='A')tap()}}return d;
 }
-let lst=false,wasL=false;
-const unhash=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
+let lst=false,wasL=false,want=location.hash.slice(1); // the gossip a link asks for
+const unhash=()=>{if(!want&&location.hash)history.replaceState(null,'',location.pathname+location.search)};
 function ui(){
-  const P=pool();sel=sel.filter(id=>P.some(g=>g.id===id));const th=$('#thread'),keep=th.scrollTop;th.innerHTML='';
+  const P=pool();sel=sel.filter(id=>P.some(g=>g.id===id));if(sel.length)want='';const th=$('#thread'),keep=th.scrollTop;th.innerHTML='';
   $('#txt').placeholder=sel.length?T.re:T.ph;
   if(!sel.length&&!lst){th.classList.remove('open');wasL=false;unhash();return}
   th.classList.add('open');
@@ -214,7 +214,7 @@ function ui(){
   else sel.forEach(id=>th.append(row(P.find(g=>g.id===id),1)));
   th.scrollTop=th.scrollHeight;
 }
-function hash(){const id=location.hash.slice(1);if(id&&!sel.includes(id)&&pool().some(g=>g.id===id)){sel=[id];ui()}}
+function hash(){const id=location.hash.slice(1);if(id&&pool().some(g=>g.id===id)){want='';if(sel.length!==1||sel[0]!==id){sel=[id];ui()}}}
 addEventListener('hashchange',hash);
 const send=()=>{const t=[...$('#txt').value.replace(/<[^>]*>/g,'').trim()].slice(0,140).join('');if(!t)return;$('#txt').value='';hue=HUES[Math.random()*HUES.length|0];say(t,[...sel])};
 /* ---------- unicode: every sign is free to gossip with ---------- */
@@ -279,7 +279,7 @@ function hills(now,P){
 const ridges=()=>hl.forEach(({d,k})=>{c.strokeStyle=k<5?`hsla(250,55%,75%,${.07+k*.05})`:`hsla(45,100%,${55+k*3}%,.65)`;c.lineWidth=.6+k*.1;c.stroke(d)});
 /* names: the loudest first, never on top of each other */
 function names(){const got=[];c.save();c.textAlign='center';c.textBaseline='top';c.shadowColor='#070B16';c.shadowBlur=8;c.fillStyle='#E8EEF9';
-  pk.forEach(({g,v})=>{const p=toS(at(g));if(got.length>=14||cyph(g)||got.some(q=>Math.abs(q.x-p.x)<160&&Math.abs(q.y-p.y)<52))return;got.push(p);
+  [...pk].sort((a,b)=>sel.includes(b.g.id)-sel.includes(a.g.id)).forEach(({g,v})=>{const p=toS(at(g));if(got.length>=14||cyph(g)||got.some(q=>Math.abs(q.x-p.x)<160&&Math.abs(q.y-p.y)<52))return;got.push(p);
     const a=[...(veil?enc(g.text):g.text)],t=a.length>12?a.slice(0,11).join('')+'…':a.join(''),z=Math.min(19,11+v*1.6);
     c.font=`${z}px system-ui,sans-serif`;const m=c.measureText(t).width/2+6;c.fillText(t,Math.max(m,Math.min(w-m,p.x)),p.y+10)});c.restore()}
 
