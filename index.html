@@ -363,7 +363,11 @@ function hills(now,P){
     return{d,k}});
   pk=Q.sort((a,b)=>b.v-a.v);
 }
-const ridges=()=>hl.forEach(({d,k})=>{c.strokeStyle=k<5?`hsla(250,55%,75%,${.07+k*.05})`:`hsla(45,100%,${55+k*3}%,.65)`;c.lineWidth=.6+k*.1;c.stroke(d)});
+const ridges=()=>hl.forEach(({d,k})=>{
+  c.save();c.lineWidth=.55+k*.08;
+  c.strokeStyle=k<3?`rgba(133,157,194,${.035+k*.012})`:k<6?`rgba(148,166,198,${.07+(k-3)*.018})`:`rgba(204,177,119,${.13+(k-6)*.035})`;
+  c.stroke(d);c.restore();
+});
 /* names: the loudest first, never on top of each other */
 function names(){const got=[];c.save();c.textAlign='center';c.textBaseline='top';c.shadowColor='#070B16';c.shadowBlur=8;c.fillStyle='#E8EEF9';
   [...pk].sort((a,b)=>sel.includes(b.g.id)-sel.includes(a.g.id)).forEach(({g,v})=>{const p=toS(at(g));if(got.length>=14||cyph(g)||got.some(q=>Math.abs(q.x-p.x)<160&&Math.abs(q.y-p.y)<52))return;got.push(p);
@@ -481,10 +485,21 @@ function frame(now){
   U=w<700?1.05:1;const t=now/1e3,P=pool(),f=F();M=new Map(G.map(g=>[g.id,g]));D=new Map();
   P.forEach(g=>{D.set(g.id,(D.get(g.id)||0)+g.links.length);g.links.forEach(i=>M.has(i)&&D.set(i,(D.get(i)||0)+1))});
   P.forEach(g=>{if(g._tx!==undefined){const x=g._dx||0,y=g._dy||0;g._dx=x+(g._tx-x)*.03;g._dy=y+(g._ty-y)*.03;if(Math.abs(g._tx-g._dx)+Math.abs(g._ty-g._dy)<.002){delete g._tx;delete g._ty}}});
-  c.fillStyle='#05060F';c.fillRect(0,0,w,h);
-  /* sky: a quiet piece of cosmos */
-  dust.forEach((s,i)=>{const x=s.x*w,y=s.y*h,a=.12+.08*Math.sin(t*s.s+s.p);
-    c.fillStyle=c.strokeStyle=`rgba(255,250,235,${a.toFixed(3)})`;c.beginPath();c.arc(x,y,s.r*.6,0,7);c.fill()});
+  const sky=c.createLinearGradient(0,0,w,h);
+  sky.addColorStop(0,'#090D1A');sky.addColorStop(.5,'#080D1B');sky.addColorStop(1,'#0B1020');
+  c.fillStyle=sky;c.fillRect(0,0,w,h);
+  /* barely-there colour: leave the gossips the brightest things in the sky */
+  [[.18,.28,330,.045],[.78,.38,215,.035],[.52,.82,42,.025]].forEach(([nx,ny,hh,op],i)=>{
+    const r=Math.max(w,h)*(.42+i*.08),g=c.createRadialGradient(nx*w,ny*h,0,nx*w,ny*h,r);
+    g.addColorStop(0,`hsla(${hh},55%,38%,${op*(.9+.1*Math.sin(t*.12+i))})`);
+    g.addColorStop(1,`hsla(${hh},55%,25%,0)`);
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+  });
+  /* distant dust: texture, not a second constellation */
+  dust.forEach((s,i)=>{const x=s.x*w,y=s.y*h,a=.045+.045*Math.sin(t*s.s+s.p);
+    c.save();c.globalAlpha=a;c.fillStyle='#C8D5EA';c.beginPath();c.arc(x,y,s.r*.55,0,7);c.fill();
+    c.restore();
+  });
   hills(now,P);ridges();
   const S=new Map(P.map(g=>[g.id,toS(at(g))]));
   P.forEach(g=>{const y=cyph(g);if(!y)return;const p=S.get(g.id),R=y.r*Math.min(f.hx,f.hy),on=sel.includes(g.id),ag=(Date.now()-g.ts)/W;
@@ -494,18 +509,32 @@ function frame(now){
     else if(y.k==='arc'){for(let i=0;i<y.n;i++){const r=R*(.4+.6*i/y.n),a0=i*1.3+t*.12*(i%2?1:-1);c.moveTo(Math.cos(a0)*r,Math.sin(a0)*r);c.arc(0,0,r,a0,a0+1.7)}}
     else{const V=[...y.s].map((s,i)=>{const q=i*2.39996+t*.03,r=R*({'0':.35,'.':.55,'o':.75,'O':1}[s]);return[Math.cos(q)*r,Math.sin(q)*r]});V.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));V.forEach(v=>{c.moveTo(v[0]+1.6,v[1]);c.arc(v[0],v[1],1.6,0,6.2832)})}
     c.stroke();c.restore()});
-  c.save();c.setLineDash([2,6]);c.lineWidth=1.2;
-  P.forEach(g=>g.links.forEach(i=>{if(!S.has(i))return;const a=S.get(g.id),b=S.get(i);
-    c.strokeStyle=`rgba(232,238,249,${sel.includes(g.id)||sel.includes(i)?.8:.22})`;c.beginPath();c.moveTo(a.x,a.y);
-    c.quadraticCurveTo((a.x+b.x)/2-(b.y-a.y)*.15,(a.y+b.y)/2+(b.x-a.x)*.15,b.x,b.y);c.stroke()}));
+  c.save();c.setLineDash([2,8]);c.lineDashOffset=-t*3;c.lineWidth=1.4;
+  P.forEach(g=>g.links.forEach(i=>{if(!S.has(i))return;const a=S.get(g.id),b=S.get(i),active=sel.includes(g.id)||sel.includes(i);
+    c.beginPath();c.moveTo(a.x,a.y);
+    c.quadraticCurveTo((a.x+b.x)/2-(b.y-a.y)*.15,(a.y+b.y)/2+(b.x-a.x)*.15,b.x,b.y);
+    c.strokeStyle=active?'rgba(255,220,145,.32)':'rgba(151,179,218,.22)';c.shadowBlur=0;c.stroke();
+    if(active){c.lineWidth=.8;c.strokeStyle='rgba(255,237,195,.5)';c.stroke()}
+  }));
   c.restore();
-  P.forEach(g=>{const q=S.get(g.id),on=sel.includes(g.id);
-    c.globalAlpha=Math.min(1,Math.max(.35,(1-(Date.now()-g.ts)/W)/.3));
-    c.fillStyle=`hsl(${g.hue},85%,72%)`;const ch=!veil&&(TUNE.test(g.text)?'♪':glyph(g));
-    if(ch){c.font="20px system-ui,'Noto Sans Egyptian Hieroglyphs','Noto Music','Noto Sans Symbols',sans-serif";c.textAlign='center';c.textBaseline='middle';c.fillText(ch,q.x,q.y)}
+  P.forEach(g=>{const q=S.get(g.id),on=sel.includes(g.id),age=Math.min(1,Math.max(.35,(1-(Date.now()-g.ts)/W)/.3));
+    const ch=!veil&&(TUNE.test(g.text)?'♪':glyph(g)),col=`hsl(${g.hue},92%,${on?78:72}%)`;
+    c.save();c.globalAlpha=age;
+    /* every gossip gets its own small atmosphere */
+    const halo=c.createRadialGradient(q.x,q.y,1,q.x,q.y,on?23:16);
+    halo.addColorStop(0,`hsla(${g.hue},100%,78%,${on?.20:.12})`);
+    halo.addColorStop(.42,`hsla(${g.hue},100%,65%,${on?.07:.035})`);
+    halo.addColorStop(1,`hsla(${g.hue},100%,55%,0)`);
+    c.fillStyle=halo;c.beginPath();c.arc(q.x,q.y,on?23:16,0,7);c.fill();
+    c.fillStyle=col;c.shadowColor=col;c.shadowBlur=ch?(on?14:9):5;
+    if(ch){c.font="21px system-ui,'Noto Sans Egyptian Hieroglyphs','Noto Music','Noto Sans Symbols',sans-serif";c.textAlign='center';c.textBaseline='middle';c.fillText(ch,q.x,q.y)}
     else{c.beginPath();c.arc(q.x,q.y,on?5:4,0,7);c.fill()}
-    if(on){c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(q.x,q.y,10,0,7);c.stroke()}
-    if((D.get(g.id)||0)>=6&&!HS.has(g.id)){HS.add(g.id);if(armed)rest(g.hue)}});
+    /* a crisp little star core keeps the glow from becoming fog */
+    c.shadowBlur=0;c.fillStyle='rgba(255,250,235,.92)';c.beginPath();c.arc(q.x,q.y,1.05,0,7);c.fill();
+    if(on){c.strokeStyle='rgba(255,239,198,.95)';c.lineWidth=1.2;c.shadowColor='#FFD98A';c.shadowBlur=7;c.beginPath();c.arc(q.x,q.y,13+Math.sin(t*2)*1,0,7);c.stroke()}
+    c.restore();
+    if((D.get(g.id)||0)>=6&&!HS.has(g.id)){HS.add(g.id);if(armed)rest(g.hue)}
+  });
   c.globalAlpha=1;
   names();
   if(mark){const m=toS(mark);c.save();c.setLineDash([3,3]);c.strokeStyle=`hsla(${hue},92%,68%,.85)`;c.beginPath();c.arc(m.x,m.y,14,0,7);c.stroke();c.restore()}
