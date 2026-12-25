@@ -1,6 +1,30 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!--
+.Oukraina — мережка чуток зі звуком. One file, no build. FOR AGENTS: read this first.
+
+WHAT   A gossip is a short text (64 signs) at a place. It can link to other gossips. It lasts 21 hours.
+       The sky is a window on a map: x = lng, y = lat, north up. Hills = where talk piles up.
+NODE   PocketBase, collection "gossips": text, hue, links[], x, y, created. First node: https://oukraina-pb.fly.dev
+       Read and create are open; update and delete are locked (API rules on the node).
+URL    #<id>                    open one gossip
+       #@50.5,30.5   (0-2 dec)  a view of the map, first node
+       #@lat,lng     (3 dec)    also an IPv4 address (16 bits lat, 16 bits lng)
+       #@lat,lng     (15+ dec)  also an IPv6 address (61 bits lat, 64 bits lng)
+       Knot order: server at that address, then the first node, then this browser (localStorage).
+TUNES  text starting with ♪ is a small part of ABC notation; |: :| loops until stopped. ∞ is a house loop.
+CODE   <style>, markup, then one <script> wrapped in a function, sections marked /* ---------- name ---------- */:
+       earth (place, window), field, draw, hills, tunes, knot (geoOf/ipOf/ip4Of, tie).
+
+WHEN CHANGING
+- keep everything in this one index.html; change only what was asked, leave the rest
+- strangers write the texts: textContent or canvas only, never innerHTML
+- never use the device's location; places come from a tap or a link
+- keep the database schema as it is
+- to start a node or make your own view of the same gossips: /agent-ready.md
+-->
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" id="fav" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2306070B'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23F6D365' stroke-width='5'/%3E%3Crect x='25' y='25' width='14' height='14' fill='%23F6D365' transform='rotate(45 32 32)'/%3E%3C/svg%3E">
