@@ -110,7 +110,7 @@ html,body{background:#070B16}
   <div id="thread"></div>
   <div id="sw"></div>
   <div id="uni" hidden><nav></nav><div></div></div>
-  <div id="in"><input id="txt" autocapitalize="off" maxlength="140" autocomplete="off" spellcheck="false"><button id="sym" type="button" aria-label="Unicode">Ω</button><button id="go">.o</button></div>
+  <div id="in"><input id="txt" autocapitalize="off" autocomplete="off" spellcheck="false"><button id="sym" type="button" aria-label="Unicode">Ω</button><button id="go">.o</button></div>
 </div>
 <script>
 (()=>{
@@ -127,18 +127,30 @@ const announce=m=>{const e=$('#hint');busy=true;e.textContent=m;e.style.color='r
 setInterval(()=>{if(!busy){hi=1-hi;$('#hint').textContent=calm()}},8000);
 const xy=p=>`(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`;$('#txt').placeholder=T.ph;
 
+/* ---------- earth: every gossip has a place, x is lng and y is lat; the sky is a window on it ---------- */
+let GEO={lat:50.5,lng:30.5,d:1},pan=null,placed=false; // home: Kyiv
+// // d: digits after the dot, more digits, closer view
+const span=()=>1/10**GEO.d;
+const tag=()=>`#@${GEO.lat.toFixed(GEO.d)},${GEO.lng.toFixed(GEO.d)}`;
+const clamp=(v,m)=>Math.max(-m,Math.min(m,v));
+function place(h){const m=(h||'').match(/^@(-?\d+(?:\.(\d+))?),(-?\d+(?:\.(\d+))?)$/);if(!m)return false;
+  GEO={lat:clamp(+m[1],90),lng:clamp(+m[3],180),d:Math.min(2,Math.max((m[2]||'').length,(m[4]||'').length))};return placed=true}
+const near=g=>Math.abs(g.x-GEO.lng)<=span()*1.5&&Math.abs(g.y-GEO.lat)<=span()*1.5;
+function look(){hn=0;ui();sync()}
+function goTo(g){if(!near(g)){GEO={lat:g.y,lng:g.x,d:GEO.d};placed=true}}
+
 /* ---------- field ---------- */
 const cv=$('#sky'),c=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2);let w,h,U=1;
 const rs=()=>{w=innerWidth;h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;c.setTransform(dpr,0,0,dpr,0,0)};addEventListener('resize',rs);rs();
 const F=()=>({cx:w/2,cy:h*.44,hx:(w-30)/2,hy:Math.max(100,(h-(w<700?270:210))/2)});
 const toS=p=>{const f=F();return{x:f.cx+p.x*f.hx,y:f.cy+p.y*f.hy}};
 const toF=(x,y)=>{const f=F();return{x:(x-f.cx)/f.hx,y:(y-f.cy)/f.hy}};
-/* a linked star lives at (centroid of its parents) + its own offset */
-const base=(g,d)=>{const ps=g.links.map(i=>M.get(i)).filter(Boolean);if(!ps.length||d>6)return{x:0,y:0};let x=0,y=0;ps.forEach(p=>{const q=at(p,d+1);x+=q.x;y+=q.y});return{x:x/ps.length,y:y/ps.length}};
+/* a star sits where it was said: north is up */
 let NO=false;
-const at=(g,d=0)=>{const b=base(g,d);return{x:b.x+g.x+(NO?0:g._dx||0),y:b.y+g.y+(NO?0:g._dy||0)}};
-const real=g=>{NO=true;const p=at(g);NO=false;return xy(p)};
-const pool=()=>{const k=Date.now()-W;return G.filter(g=>g.ts>=k).sort((a,b)=>a.ts-b.ts)};
+const at=g=>({x:(g.x-GEO.lng)/span()+(NO?0:g._dx||0),y:(GEO.lat-g.y)/span()+(NO?0:g._dy||0)});
+const real=g=>`${g.y.toFixed(3)}, ${g.x.toFixed(3)}`;
+const alive=()=>G.filter(g=>g.ts>=Date.now()-W);
+const pool=()=>{return alive().filter(near).sort((a,b)=>a.ts-b.ts)};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(G.filter(g=>g.ts>=Date.now()-W),(k,v)=>k[0]==='_'?undefined:v))}catch(e){}};
 const stage=n=>n<2?0:n<6?1:2;
 
@@ -162,7 +174,7 @@ function chord(r,sh,b,gap,dur,gn){const a=ac();if(!a)return;const t=a.currentTim
 const hum=hh=>chord(root(hh),[0,4,7,10],48,.07,1.6,.07);
 /* rare rest: a new dark hole lets the dominant fall a fifth onto a major 7th */
 const rest=hh=>{const r=root(hh);chord(r,[0,4,7,10],48,.05,1.2,.05);setTimeout(()=>chord((r+5)%12,[0,4,7,11],43,.12,3.2,.08),900)};
-$('#snd').onclick=e=>{snd=!snd;e.target.classList.toggle('on',snd);if(snd)ac();announce(snd?'♪ stars hum':'♪ silence')};
+$('#snd').onclick=e=>{snd=!snd;if(!snd)hush();e.target.classList.toggle('on',snd);if(snd)ac();announce(snd?'♪ stars hum':'♪ silence')};
 $('#ai').onclick=async()=>{const o=location.protocol.startsWith('http')?location.origin:'https://oukraina.com',
   t='Spark a gossiping knot here https://oukraina.com/agent-ready.md .O';
   try{await navigator.clipboard.writeText(t);announce('✦ copied: hand it to your agent');const b=$('#ai'),h=b.dataset.h||(b.dataset.h=b.innerHTML);b.textContent='✓';setTimeout(()=>b.innerHTML=h,2200)}catch(e){prompt('Hand this to your agent',t)}};
@@ -174,19 +186,28 @@ const api=(p,o)=>fetch(PB+'/api/collections/gossips/records'+p,{headers:{'Conten
 const norm=r=>({id:r.id,text:String(r.text||'').slice(0,140),hue:+r.hue||45,links:Array.isArray(r.links)?r.links:[],x:+r.x||0,y:+r.y||0,source:r.source,ts:r.created?Date.parse(String(r.created).replace(' ','T')):(r.ts||Date.now())});
 const up=r=>{const g=norm(r);if(!g.text)return null;const i=G.findIndex(k=>k.id===g.id);i<0?G.push(g):G[i]=g;return g};
 /* everything inside the time window, page by page */
-const sync=async()=>{try{const q='?perPage=500&sort=-created&filter='+encodeURIComponent(`created>="${new Date(Date.now()-W).toISOString().replace('T',' ')}"`);
-  for(let n=1,all=1;n<=all;n++){const r=await api(q+'&page='+n);r.items.forEach(up);all=r.totalPages}save();hash();if(want){want='';unhash();announce(UK?'◌ ця чутка вже згасла':'◌ that gossip has faded')}}catch(e){}};
+const sync=async()=>{try{const r=span()*1.5,n=v=>v.toFixed(5);
+  const q='?perPage=500&sort=-created&filter='+encodeURIComponent(`created>="${new Date(Date.now()-W).toISOString().replace('T',' ')}" && x>=${n(GEO.lng-r)} && x<=${n(GEO.lng+r)} && y>=${n(GEO.lat-r)} && y<=${n(GEO.lat+r)}`);
+  for(let p=1,all=1;p<=all;p++){const res=await api(q+'&page='+p);res.items.forEach(up);all=res.totalPages}save();ui()}catch(e){}};
+/* arrive: by a gossip's id, by coordinates, or at home */
+async function arrive(){
+  if(want&&!place(want)){try{const g=up(await api('/'+want));if(g&&g.ts>=Date.now()-W){goTo(g);sel=[g.id];placed=true}
+      else announce(UK?'◌ ця чутка вже згасла':'◌ that gossip has faded')}catch(e){if(e===404)announce(UK?'◌ ця чутка вже згасла':'◌ that gossip has faded')}}
+  want='';
+  look();
+}
 function rt(){try{const es=new EventSource(PB+'/api/realtime');
 es.addEventListener('PB_CONNECT',async e=>{$('#dot').classList.add('live');announce('◈ the sky is live');await fetch(PB+'/api/realtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:JSON.parse(e.data).clientId,subscriptions:['gossips']})})});
 es.addEventListener('gossips',e=>{const v=JSON.parse(e.data);if(v.action==='delete'){G=G.filter(g=>g.id!==v.record.id);return}const fresh=!G.some(g=>g.id===v.record.id),g=up(v.record);if(g&&fresh&&v.action==='create'){if(g.text[0]!=='.')hum(g.hue);announce(g.source==='agent'?'✦ an agent placed a star':'✨ a new gossip in the sky')}save();ui()});
 es.onerror=()=>{$('#dot').classList.remove('live');announce('◇ the sky is quiet (offline)')}}catch(e){}}
 
 async function say(text,links){
-  let o;
-  if(links.length){const n=G.filter(k=>k.links.includes(links[0])).length,a=n*2.39996,r=.14+.015*Math.min(n,8);o={x:Math.cos(a)*r*.8,y:Math.sin(a)*r}}
-  else o=mark||{x:(Math.random()-.5)*1.1,y:(Math.random()-.5)*.9};
-  const body={text,hue,links,x:+o.x.toFixed(4),y:+o.y.toFixed(4)};let r;
-  try{r=await api('',{method:'POST',body:JSON.stringify(body)})}catch(e){r={id:'l'+Math.random().toString(36).slice(2,12),...body,ts:Date.now()}}
+  const to=links.length&&G.find(k=>k.id===links[0]),n=to?G.filter(k=>k.links.includes(to.id)).length:0,a=n*2.39996,z=span();
+  const from=mark?{x:GEO.lng+mark.x*z,y:GEO.lat-mark.y*z}:to?{x:to.x+Math.cos(a)*z*.15,y:to.y+Math.sin(a)*z*.15}
+    :{x:GEO.lng+(Math.random()-.5)*z,y:GEO.lat+(Math.random()-.5)*z};
+  const body={text,hue,links,x:+clamp(from.x,180).toFixed(3),y:+clamp(from.y,90).toFixed(3)};
+  let r;
+  try{r=await api('',{method:'POST',body:JSON.stringify(body)})}catch(e){$('#txt').value=text;announce(UK?'◇ не долетіло, спробуй ще':'◇ did not get through, try again');return}
   const g=up(r);save();hum(g.hue);announce(`${links.length?'✨ linked to '+links.length:'◎ new star'} at ${real(g)}`);mark=null;sel=links.length?links:[g.id];ui();
 }
 
@@ -201,11 +222,12 @@ function row(g,f,tap){
   d.append(m,t);if(tap){d.style.cursor='pointer';d.onclick=e=>{if(e.target.tagName!=='A')tap()}}return d;
 }
 let seenSel='',lst=false,wasL=false,want=location.hash.slice(1); // the gossip a link asks for
-const unhash=()=>{if(!want&&location.hash)history.replaceState(null,'',location.pathname+location.search)};
+const unhash=()=>{if(!want&&location.hash!==tag())history.replaceState(null,'',location.pathname+location.search+tag())};
 function ui(){
   const P=pool();sel=sel.filter(id=>P.some(g=>g.id===id));if(sel.length)want='';
   /* choosing a tune plays it, letting it go stops it */
   const pick=sel[sel.length-1];
+  if(!pick)hush();
   if(pick!==sung){if(sung)hush();sung=undefined;const g=G.find(g=>g.id===pick);
     if(g&&TUNE.test(g.text)&&navigator.userActivation?.isActive!==false){sung=pick;sing(g.text)}}const th=$('#thread'),keep=th.scrollTop;th.innerHTML='';
   $('#txt').placeholder=sel.length?T.re:T.ph;
@@ -221,20 +243,33 @@ function ui(){
     seenSel=now;wasL=true;return}
   wasL=false;
   const f=P.find(g=>g.id===sel[0]);
-  if(sel.length===1){history.replaceState(null,'','#'+f.id);th.append(row(f,1));P.filter(g=>g.id!==f.id&&(f.links.includes(g.id)||g.links.includes(f.id))).sort((a,b)=>a.ts-b.ts).forEach(g=>th.append(row(g,0,()=>{sel=[g.id];ui()})))}
+  if(sel.length===1){history.replaceState(null,'','#'+f.id);th.append(row(f,1));P.filter(g=>g.id!==f.id&&(f.links.includes(g.id)||g.links.includes(f.id))).sort((a,b)=>a.ts-b.ts).forEach(g=>th.append(row(g,0,()=>{sel=[g.id];ui()})))
+    {const r=span(),far=g=>Math.hypot(g.x-f.x,g.y-f.y);
+      alive().filter(g=>g.id!==f.id&&far(g)<=r&&!f.links.includes(g.id)&&!g.links.includes(f.id)).sort((a,b)=>far(a)-far(b)).slice(0,5)
+        .forEach(g=>th.append(row(g,0,()=>{goTo(g);sel=[g.id];look()})))}
+    th.scrollTop=0;return}
   else sel.forEach(id=>th.append(row(P.find(g=>g.id===id),1)));
   th.scrollTop=th.scrollHeight;
 }
-function hash(){const id=location.hash.slice(1);if(id&&pool().some(g=>g.id===id)){want='';if(sel.length!==1||sel[0]!==id){sel=[id];ui()}}}
+async function hash(){const id=location.hash.slice(1);if(!id)return;
+  if(id[0]==='@'){if('#'+id!==tag()&&place(id)){sel=[];look()}return}
+  if(sel.length===1&&sel[0]===id)return;
+  let g=alive().find(g=>g.id===id);if(!g)try{g=up(await api('/'+id))}catch(e){}
+  if(g&&g.ts>=Date.now()-W){goTo(g);sel=[id];look()}}
 addEventListener('hashchange',hash);
-const send=()=>{const t=[...$('#txt').value.replace(/<[^>]*>/g,'').trim()].slice(0,140).join('');if(!t)return;$('#txt').value='';hue=HUES[Math.random()*HUES.length|0];sing(t);say(t,[...sel])};
+/* a pager line: 64 signs, an icon counts as one; tunes may run longer */
+const cap=t=>{const max=64;let o='',n=0,r=0;
+  for(const ch of SG?[...SG.segment(t)].map(x=>x.segment):[...t]){r+=[...ch].length;if(++n>max||r>140)break;o+=ch}return o};
+const trim=()=>{const i=$('#txt'),v=cap(i.value);if(v!==i.value)i.value=v};
+$('#txt').addEventListener('input',e=>{if(!e.isComposing)trim()});
+const send=()=>{const t=cap($('#txt').value.replace(/<[^>]*>/g,'').trim());if(!t)return;$('#txt').value='';hue=HUES[Math.random()*HUES.length|0];sing(t);say(t,[...sel])};
 /* ---------- unicode: every sign is free to gossip with ---------- */
 // [first, last, tab icon, name]: faces first, rarities last
 const SETS=[[0x1F600,0x1F64F,'😀','смайлики'],[0x1F90C,0x1F9FF,'🤝','люди й звірята'],[0x1F300,0x1F5FF,'🌍','світ і речі'],
   [0x2600,0x26FF,'⭐','знаки'],[0x2700,0x27BF,'✂️','руки й прикраси'],[0x2190,0x21FF,'➡️','стрілки'],[0x25A0,0x25FF,'🔷','фігури'],
   [0x1D100,0x1D1E8,'🎵','ноти'],[0x13000,0x1342F,'𓁹','ієрогліфи'],[0x16A0,0x16F8,'ᚠ','руни'],[0x2C00,0x2C5F,'Ⰰ','глаголиця'],
   [0x2200,0x22FF,'➗','математика'],[0x2500,0x257F,'🔲','лінії'],[0x1F700,0x1F773,'⚗️','алхімія']];
-const put=ch=>{const i=$('#txt'),a=i.selectionStart??i.value.length,b=i.selectionEnd??a;if(i.value.length-(b-a)+ch.length<=140)i.setRangeText(ch,a,b,'end')};
+const put=ch=>{const i=$('#txt'),a=i.selectionStart??i.value.length,b=i.selectionEnd??a;i.setRangeText(ch,a,b,'end');trim()};
 const key=(ch,tap)=>{const b=document.createElement('button');b.type='button';b.textContent=ch;b.onpointerdown=e=>e.preventDefault();b.onclick=tap;return b};
 const show=n=>{const [a,z]=SETS[n],o=[];for(let k=a;k<=z;k++){const ch=String.fromCodePoint(k);if(/\P{Cn}/u.test(ch))o.push(key(ch,()=>put(ch)))}
   $('#uni div').replaceChildren(...o);$('#uni div').scrollTop=0;[...$('#uni nav').children].forEach((t,i)=>t.classList.toggle('a',i===n))};
@@ -257,10 +292,12 @@ const hit=(x,y)=>{const P=pool();for(let i=P.length-1;i>=0;i--){const g=P[i],s=t
 cv.addEventListener('pointerdown',e=>{p0={x:e.clientX,y:e.clientY};moved=false;const g=hit(e.clientX,e.clientY);
   if(g){drag=g;delete g._tx;delete g._ty;d0={x:g._dx||0,y:g._dy||0};cv.setPointerCapture(e.pointerId);return}
   if(sel.length){sel=[];mark=null;ui();return}
-  mark=toF(e.clientX,e.clientY);announce('◌ spot '+xy(mark));$('#txt').focus()});
-cv.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>6)moved=true;if(!moved)return;
-  const f=toF(e.clientX,e.clientY),f0=toF(p0.x,p0.y);drag._dx=d0.x+f.x-f0.x;drag._dy=d0.y+f.y-f0.y});
-cv.addEventListener('pointercancel',()=>{drag=null});
+  pan={lat:GEO.lat,lng:GEO.lng};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!pan)return;if(Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>6)moved=true;if(!moved)return;
+  const z=span(),f=F();GEO.lng=clamp(pan.lng-(e.clientX-p0.x)/f.hx*z,180);GEO.lat=clamp(pan.lat+(e.clientY-p0.y)/f.hy*z,90);placed=true;hn=0});
+cv.addEventListener('pointerup',e=>{if(!pan)return;pan=null;if(moved){mark=null;look();return}
+  mark=toF(e.clientX,e.clientY);const z=span();announce(`◌ ${(GEO.lat-mark.y*z).toFixed(3)}, ${(GEO.lng+mark.x*z).toFixed(3)}`);$('#txt').focus()});
+cv.addEventListener('pointercancel',()=>{drag=null;pan=null});
 cv.addEventListener('pointerup',()=>{if(!drag)return;const g=drag;drag=null;if(moved){announce(`◎ #${g.id.slice(-4)} nudged (view only)`);return}
   sel=sel.includes(g.id)?sel.filter(i=>i!==g.id):[...sel,g.id];mark=null;ui()});
 
@@ -305,8 +342,7 @@ function abc(src){
   let s=src.replace(TUNE,''),bpm=100,sig={},acc={};
   s=s.replace(/Q:\s*(?:\d\/\d=)?(\d+)\s*/,(_,n)=>{bpm=Math.max(40,Math.min(240,+n));return''})
      .replace(/K:\s*([A-G][b#]?)(m(?!aj))?\s*/,(_,k,m)=>{let n=(FIFTHS[k]??0)-(m?3:0);
-       [...(n>0?'FCGDAEB':'BEADGCF')].slice(0,Math.abs(n)).forEach(x=>sig[x]=n>0?1:-1);return''})
-     .replace(/\|:(.*?):\|/g,'|$1|$1|');
+       [...(n>0?'FCGDAEB':'BEADGCF')].slice(0,Math.abs(n)).forEach(x=>sig[x]=n>0?1:-1);return''});
   const out=[];let t=0,chord=null;
   const re=/"([^"]*)"|(\[)|(\])(\d*\/*\d*)|(\|)|(\^{1,2}|_{1,2}|=)?([A-Ga-gz])([,']*)(\d*\/*\d*)/g;
   const len=x=>{const [,n,sl,d]=x.match(/^(\d*)(\/*)(\d*)$/)||[,'','',''];return (+n||1)/(sl?(+d||2**sl.length):1)};
@@ -322,10 +358,10 @@ function abc(src){
       if(chord){if(n!==null)chord.notes.push(n);chord.d=chord.d||d}
       else{if(n!==null)out.push({at:t,d,n});t+=d}}
   }
-  return{out,beats:t,sec:30/bpm}; // one unit is an eighth
+  return{out,beats:t,sec:30/bpm,loop:/\|:|:\|/.test(src)}; // one unit is an eighth
 }
-let mus,amp,sung;
-const hush=()=>{if(amp){const a=amp;amp=null;a.gain.setTargetAtTime(0,mus.currentTime,.05);setTimeout(()=>a.disconnect(),400)}};
+let mus,amp,sung,again;
+const hush=()=>{clearTimeout(again);if(amp){const a=amp;amp=null;a.gain.setTargetAtTime(0,mus.currentTime,.05);setTimeout(()=>a.disconnect(),400)}};
 function voice(midi,at,dur,type,vol,cut,attack){
   const o=mus.createOscillator(),f=mus.createBiquadFilter(),v=mus.createGain();
   o.type=type;o.frequency.value=440*2**((midi-69)/12);f.type='lowpass';f.frequency.value=cut;
@@ -334,10 +370,11 @@ function voice(midi,at,dur,type,vol,cut,attack){
 }
 function sing(text){
   if(!TUNE.test(text)||!$('#snd').classList.contains('on'))return;
-  const {out,beats,sec}=abc(text);if(!beats)return;
+  const {out,beats,sec,loop}=abc(text);if(!beats)return;
   mus=mus||new (window.AudioContext||window.webkitAudioContext)();mus.resume();hush();
   amp=mus.createGain();amp.connect(mus.destination);
-  const t0=mus.currentTime+.08,notes=out.filter(e=>e.n!==undefined),named=out.filter(e=>/^[A-G]/.test(e.sym||''));
+  const notes=out.filter(e=>e.n!==undefined),named=out.filter(e=>/^[A-G]/.test(e.sym||''));
+  const play=t0=>{
   notes.forEach(e=>{const at=t0+e.at*sec,d=e.d*sec;voice(e.n,at,d,'triangle',.13,2200,.015)});
   /* soft bass: follows the written chords, otherwise the first note of each half bar */
   const low=pc=>36+((pc%12)+12)%12;
@@ -347,6 +384,9 @@ function sing(text){
     [minor?3:4,/dim/.test(q)?6:7,...(/7/.test(q)?[/maj7/.test(q)?11:10]:[])].forEach(x=>voice(48+root+x,at,d,'sine',.035,900,.2))});
   else for(let b=0;b<beats;b+=4){const e=notes.find(n=>n.at>=b&&n.at<b+4);
     if(e){const d=Math.min(4,beats-b)*sec;voice(low(e.n),t0+b*sec,d,'sine',.3,500,.04);voice(low(e.n)+12,t0+b*sec,d,'triangle',.05,350,.06)}}
+  if(loop){const next=t0+beats*sec;again=setTimeout(()=>play(next),(next-mus.currentTime-1.2)*1000)}
+  };
+  play(mus.currentTime+.08);
 }
 
 /* ---------- draw ---------- */
@@ -386,7 +426,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-sync();rt();ui();setTimeout(hash,800);setTimeout(hash,2500);
+arrive();rt();ui();setTimeout(hash,800);setTimeout(hash,2500);
 })();
 </script>
 </body>
