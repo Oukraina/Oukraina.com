@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Oukraina">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Oukraina">
-<meta property="og:title" content=".Oukraina — мережа чуток, що чують">
+<meta property="og:title" content=".Oukraina — мережка чуток зі звуком">
 <meta property="og:description" content=".Oukraina is a cozy place worth coming back to. Every gossip is a star in a living night sky.">
 <meta property="og:url" content="https://oukraina.com/">
 <meta property="og:image" content="https://oukraina.com/og.png">
@@ -28,11 +28,11 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="uk_UA">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content=".Oukraina — мережа чуток, що чують">
+<meta name="twitter:title" content=".Oukraina — мережка чуток зі звуком">
 <meta name="twitter:description" content=".Oukraina is a cozy place worth coming back to. Every gossip is a star.">
 <meta name="twitter:image" content="https://oukraina.com/og.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Oukraina","alternateName":".Oukraina","url":"https://oukraina.com/","description":"A living night sky where every gossip is a star. Place one, link stars together, and watch shapes grow.","inLanguage":["en","uk"],"image":"https://oukraina.com/og.png"}</script>
-<title>.Oukraina — мережа чуток, що чують</title>
+<title>.Oukraina — мережка чуток зі звуком</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Music&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Symbols&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -116,8 +116,8 @@ html,body{background:#070B16}
 (()=>{
 const $=s=>document.querySelector(s),K='oukraina_sky_v1',W=21*36e5,HUES=[45,198,272,155,332,22,215];
 const UK=(navigator.language||'').toLowerCase().startsWith('uk');
-const T=UK?{tag:'.Oukraina — мережа чуток, що чують',hint:'торкнись неба · торкайся зірок, щоб зв’язати',ph:'чу...',re:'чу...',n:'зв’язків'}
-          :{tag:'.Oukraina — мережа чуток, що чують',hint:'tap the sky to place · tap stars to link',ph:'чу...',re:'чу...',n:'links'};
+const T=UK?{tag:'.Oukraina — мережка чуток зі звуком',hint:'торкнись неба · торкайся зірок, щоб зв’язати',ph:'шу-чу...',re:'шу-чу...',n:'зв’язків'}
+          :{tag:'.Oukraina — мережка чуток зі звуком',hint:'tap the sky to place · tap stars to link',ph:'шу-чу...',re:'шу-чу...',n:'links'};
 const PB=(new URLSearchParams(location.search).get('pb')||'https://oukraina-pb.fly.dev').replace(/\/$/,'');
 let G=[],sel=[],mark=null,hue=45,veil=false,snd=true,drag=null,d0={x:0,y:0},moved=false,p0={x:0,y:0},M=new Map(),D=new Map(),armed=false,HS=new Set();
 try{G=JSON.parse(localStorage.getItem(K)||'[]').filter(g=>!(g.source==='agent'&&g.id.length<15))}catch(e){}
