@@ -118,7 +118,7 @@ const $=s=>document.querySelector(s),K='oukraina_sky_v1',W=21*36e5,HUES=[45,198,
 const UK=(navigator.language||'').toLowerCase().startsWith('uk');
 const T=UK?{tag:'.Oukraina — мережка чуток зі звуком',hint:'торкнись неба · торкайся зірок, щоб зв’язати',ph:'шу-чу...',re:'шу-чу...',n:'зв’язків'}
           :{tag:'.Oukraina — мережка чуток зі звуком',hint:'tap the sky to place · tap stars to link',ph:'шу-чу...',re:'шу-чу...',n:'links'};
-const PB=(new URLSearchParams(location.search).get('pb')||'https://oukraina-pb.fly.dev').replace(/\/$/,'');
+let PB='https://oukraina-pb.fly.dev'; // the first node
 let G=[],sel=[],mark=null,hue=45,veil=false,snd=true,drag=null,d0={x:0,y:0},moved=false,p0={x:0,y:0},M=new Map(),D=new Map(),armed=false,HS=new Set();
 try{G=JSON.parse(localStorage.getItem(K)||'[]').filter(g=>!(g.source==='agent'&&g.id.length<15))}catch(e){}
 setTimeout(()=>armed=true,3500);
@@ -128,15 +128,16 @@ setInterval(()=>{if(!busy){hi=1-hi;$('#hint').textContent=calm()}},8000);
 const xy=p=>`(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`;$('#txt').placeholder=T.ph;
 
 /* ---------- earth: every gossip has a place, x is lng and y is lat; the sky is a window on it ---------- */
+let KNOT=null; // a link precise enough to be an address
 let GEO={lat:50.5,lng:30.5,d:1},pan=null,placed=false; // home: Kyiv
 // // d: digits after the dot, more digits, closer view
 const span=()=>1/10**GEO.d;
-const tag=()=>`#@${GEO.lat.toFixed(GEO.d)},${GEO.lng.toFixed(GEO.d)}`;
+const tag=()=>KNOT&&GEO.lat===KNOT.lat&&GEO.lng===KNOT.lng?KNOT.tag:`#@${GEO.lat.toFixed(GEO.d)},${GEO.lng.toFixed(GEO.d)}`;
 const clamp=(v,m)=>Math.max(-m,Math.min(m,v));
 function place(h){const m=(h||'').match(/^@(-?\d+(?:\.(\d+))?),(-?\d+(?:\.(\d+))?)$/);if(!m)return false;
   GEO={lat:clamp(+m[1],90),lng:clamp(+m[3],180),d:Math.min(2,Math.max((m[2]||'').length,(m[4]||'').length))};return placed=true}
 const near=g=>Math.abs(g.x-GEO.lng)<=span()*1.5&&Math.abs(g.y-GEO.lat)<=span()*1.5;
-function look(){hn=0;ui();sync()}
+function look(){hn=0;ui()} // moving is only looking
 function goTo(g){if(!near(g)){GEO={lat:g.y,lng:g.x,d:GEO.d};placed=true}}
 
 /* ---------- field ---------- */
@@ -187,15 +188,15 @@ const api=(p,o)=>fetch(PB+'/api/collections/gossips/records'+p,{headers:{'Conten
 const norm=r=>({id:r.id,text:String(r.text||'').slice(0,140),hue:+r.hue||45,links:Array.isArray(r.links)?r.links:[],x:+r.x||0,y:+r.y||0,source:r.source,ts:r.created?Date.parse(String(r.created).replace(' ','T')):(r.ts||Date.now())});
 const up=r=>{const g=norm(r);if(!g.text)return null;const i=G.findIndex(k=>k.id===g.id);i<0?G.push(g):G[i]=g;return g};
 /* everything inside the time window, page by page */
-const sync=async()=>{try{const r=span()*1.5,n=v=>v.toFixed(5);
-  const q='?perPage=500&sort=-created&filter='+encodeURIComponent(`created>="${new Date(Date.now()-W).toISOString().replace('T',' ')}" && x>=${n(GEO.lng-r)} && x<=${n(GEO.lng+r)} && y>=${n(GEO.lat-r)} && y<=${n(GEO.lat+r)}`);
+const sync=async()=>{try{ // the node's last 21 hours, once
+  const q='?perPage=500&sort=-created&filter='+encodeURIComponent(`created>="${new Date(Date.now()-W).toISOString().replace('T',' ')}"`);
   for(let p=1,all=1;p<=all;p++){const res=await api(q+'&page='+p);res.items.forEach(up);all=res.totalPages}save();ui()}catch(e){}};
 /* arrive: by a gossip's id, by coordinates, or at home */
 async function arrive(){
   if(want&&!place(want)){try{const g=up(await api('/'+want));if(g&&g.ts>=Date.now()-W){goTo(g);sel=[g.id];placed=true}
       else announce(UK?'◌ ця чутка вже згасла':'◌ that gossip has faded')}catch(e){if(e===404)announce(UK?'◌ ця чутка вже згасла':'◌ that gossip has faded')}}
   want='';
-  look();
+  look();sync();
 }
 function rt(){try{const es=new EventSource(PB+'/api/realtime');
 es.addEventListener('PB_CONNECT',async e=>{$('#dot').classList.add('live');announce('◈ the sky is live');await fetch(PB+'/api/realtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:JSON.parse(e.data).clientId,subscriptions:['gossips']})})});
@@ -208,7 +209,8 @@ async function say(text,links){
     :{x:GEO.lng+(Math.random()-.5)*z,y:GEO.lat+(Math.random()-.5)*z};
   const body={text,hue,links,x:+clamp(from.x,180).toFixed(3),y:+clamp(from.y,90).toFixed(3)};
   let r;
-  try{r=await api('',{method:'POST',body:JSON.stringify(body)})}catch(e){$('#txt').value=text;announce(UK?'◇ не долетіло, спробуй ще':'◇ did not get through, try again');return}
+  try{r=await api('',{method:'POST',body:JSON.stringify(body)})}catch(e){if(!LOCAL){$('#txt').value=text;announce(UK?'◇ не долетіло, спробуй ще':'◇ did not get through, try again');return}
+    r={id:'l'+Math.random().toString(36).slice(2,12),...body,ts:Date.now()}}
   const g=up(r);save();hum(g.hue);announce(`${links.length?'✨ linked to '+links.length:'◎ new star'} at ${real(g)}`);mark=null;sel=links.length?links:[g.id];ui();
 }
 
@@ -253,6 +255,7 @@ function ui(){
   th.scrollTop=th.scrollHeight;
 }
 async function hash(){const id=location.hash.slice(1);if(!id)return;
+  if(/^@(-?\d+\.\d{3},-?\d+\.\d{3}|-?\d+\.\d{15,},-?\d+\.\d{15,})$/.test(id)&&(!KNOT||KNOT.tag!=='#'+id))return location.reload(); // an address: keep every digit, find its knot
   if(id[0]==='@'){if('#'+id!==tag()&&place(id)){sel=[];look()}return}
   if(sel.length===1&&sel[0]===id)return;
   let g=alive().find(g=>g.id===id);if(!g)try{g=up(await api('/'+id))}catch(e){}
@@ -286,7 +289,9 @@ function drift(){const P=pool().filter(g=>g!==drag);if(!P.length)return;const g=
 setTimeout(drift,12000);setInterval(drift,45000);
 const cyph=g=>{if(g._cy===undefined){const t=g.text.trim(),m=t.match(/^0\.Oo:(poly|ring|arc):(\d+):([\d.]+)$/);g._cy=m?{k:m[1],n:Math.min(12,+m[2]),r:Math.min(.4,+m[3])}:/^[0.Oo]{8,}$/.test(t)?{k:'s',s:t.slice(0,64),r:.12}:null}return g._cy};
 /* the logo calls the agents on the node, so everyone sees what they bring */
-$('#mark').onclick=()=>fetch(PB+'/api/sky/call',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({links:sel})}).then(r=>{if(!r.ok)throw 0}).catch(()=>announce('◇ the agents are out of reach'));
+// the mark leads home
+$('#mark').onclick=()=>{if(KNOT){history.replaceState(null,'','#@50.5,30.5');return location.reload()} // leave the knot for the first node
+  GEO={lat:50.5,lng:30.5,d:1};sel=[];mark=null;look();tell('home')};
 
 /* ---------- touch ---------- */
 const hit=(x,y)=>{const P=pool();for(let i=P.length-1;i>=0;i--){const g=P[i],s=toS(at(g));if(Math.hypot(x-s.x,y-s.y)<=[24,30,44][stage(D.get(g.id)||0)]*(w<700?1.4:1))return g}return null};
@@ -296,7 +301,7 @@ cv.addEventListener('pointerdown',e=>{p0={x:e.clientX,y:e.clientY};moved=false;c
   pan={lat:GEO.lat,lng:GEO.lng};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!pan)return;if(Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>6)moved=true;if(!moved)return;
   const z=span(),f=F();GEO.lng=clamp(pan.lng-(e.clientX-p0.x)/f.hx*z,180);GEO.lat=clamp(pan.lat+(e.clientY-p0.y)/f.hy*z,90);placed=true;hn=0});
-cv.addEventListener('pointerup',e=>{if(!pan)return;pan=null;if(moved){mark=null;look();return}
+cv.addEventListener('pointerup',e=>{if(!pan)return;pan=null;if(moved){mark=null;look();tell('looking at');return}
   mark=toF(e.clientX,e.clientY);const z=span();announce(`◌ ${(GEO.lat-mark.y*z).toFixed(3)}, ${(GEO.lng+mark.x*z).toFixed(3)}`);$('#txt').focus()});
 cv.addEventListener('pointercancel',()=>{drag=null;pan=null});
 cv.addEventListener('pointerup',()=>{if(!drag)return;const g=drag;drag=null;if(moved){announce(`◎ #${g.id.slice(-4)} nudged (view only)`);return}
@@ -476,7 +481,48 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-arrive();rt();ui();setTimeout(hash,800);setTimeout(hash,2500);
+/* ---------- .O knot: the node's address is computed from the place ---------- */
+/* every public IPv6 address is a point on Earth: high bits are lat, low bits are lng.
+   The first three bits are always 001, so lat takes the other 61 and lng all 64. No digit is lost. */
+const E=10n**18n;
+const dec=v=>{const a=v<0n?-v:v;return `${v<0n?'-':''}${a/E}.${String(a%E).padStart(18,'0')}`};
+const fix=t=>{const[i,f='']=t.replace('-','').split('.'),v=BigInt(i)*E+BigInt(f.padEnd(18,'0').slice(0,18));return t[0]==='-'?-v:v};
+const div=(a,b)=>(a+b/2n)/b;
+/* address -> place: type geoOf('2a01:4f8::1') in the console to get your knot's link */
+/* IPv4 too: two octets of lat, two of lng, written with three decimals */
+function ip4Of(lat,lng){const n=(v,half)=>Math.max(0,Math.min(65535,Math.round((+v+half)*65536/(2*half))));
+  const a=n(lat,90),b=n(lng,180);return`${a>>8}.${a&255}.${b>>8}.${b&255}`}
+function geoOf(ip){if(/^\d+(\.\d+){3}$/.test(ip)){const[a,b,c,d]=ip.split('.').map(Number);
+    return`#@${((a*256+b)*180/65536-90).toFixed(3)},${((c*256+d)*360/65536-180).toFixed(3)}`}const[h,t]=ip.replace(/[\[\]]/g,'').split('::'),H=h?h.split(':'):[],T=t?t.split(':'):[];
+  const all=t===undefined?H:[...H,...Array(8-H.length-T.length).fill('0'),...T];
+  const n=all.reduce((a,g)=>(a<<16n)|BigInt('0x'+g),0n);
+  if(all.length!==8||n>>125n!==1n)throw new Error('a public IPv6 address starts with 2 or 3');
+  const la=(n>>64n)&((1n<<61n)-1n),ln=n&((1n<<64n)-1n);
+  return `#@${dec(div(la*180n*E,1n<<61n)-90n*E)},${dec(div(ln*360n*E,1n<<64n)-180n*E)}`}
+window.geoOf=geoOf; // reachable from the console
+/* for the curious: what this point of the sky is as an address */
+const GOLD='color:#FFD500;font-weight:bold';
+function tell(why){const la=GEO.lat,ln=GEO.lng,x=KNOT?KNOT.tag.slice(2).split(','):[la.toFixed(18),ln.toFixed(18)];
+  console.log(`%c.O ${why}%c  ${la.toFixed(5)}, ${ln.toFixed(5)}`,GOLD,'');
+  console.log(`   IPv4  ${ip4Of(la,ln)}\n   IPv6  ${ipOf(x[0],x[1])}\n   node  ${LOCAL?'none, this browser':PB}`)}
+window.ip4Of=ip4Of;window.ipOf=ipOf;
+/* place -> address */
+function ipOf(lat,lng){let la=div((fix(lat)+90n*E)<<61n,180n*E),ln=div((fix(lng)+180n*E)<<64n,360n*E);
+  la=la<0n?0n:la>=1n<<61n?(1n<<61n)-1n:la;ln=ln<0n?0n:ln>=1n<<64n?(1n<<64n)-1n:ln;
+  const n=(1n<<125n)|(la<<64n)|ln;
+  return Array.from({length:8},(_,i)=>((n>>BigInt(112-16*i))&0xffffn).toString(16)).join(':')}
+let LOCAL=false;   // no node answers: gossips stay in this browser
+const answers=async u=>{try{return(await fetch(u+'/api/health',{signal:AbortSignal.timeout(6000)})).ok}catch(e){return false}};
+async function tie(){
+  const h=location.hash.slice(1),m=h.match(/^@(-?\d+\.\d{15,}),(-?\d+\.\d{15,})$/)||h.match(/^@(-?\d+\.\d{3}),(-?\d+\.\d{3})$/); // 18 digits: IPv6, 3: IPv4
+  place(h);if(m)KNOT={lat:GEO.lat,lng:GEO.lng,tag:'#'+h};
+  if(m){const v4=m[1].split('.')[1].length===3,ip=v4?ip4Of(m[1],m[2]):ipOf(m[1],m[2]),u=`${location.protocol==='https:'?'https':'http'}://${v4?ip:`[${ip}]`}`;
+    if(await answers(u)){PB=u;announce('.O '+ip);return}} // 1. the knot this point is
+  if(await answers(PB))return;                      // 2. the first node
+  LOCAL=true;announce(UK?'◇ вузли мовчать, шу-чу лишається тут':'◇ no node answers, whispers stay here'); // 3. this browser
+}
+tie().then(async()=>{await arrive();rt();tell('you are here');
+  console.log("%cgeoOf('2a09:8280:1::1') · ip4Of(50.5,30.5) · ipOf('50.5','30.5')",'color:#8494B8')});ui();setTimeout(hash,800);setTimeout(hash,2500);
 })();
 </script>
 </body>
