@@ -105,7 +105,7 @@ html,body{background:#070B16}
   <button id="mark" aria-label="Oukraina"><b id="dot"></b>Oukraina</button>
   <div id="hint"></div>
 </header>
-<div id="hud"><button id="ai" aria-label="Make your own with AI: copy instructions" title="make your own with AI"><svg viewBox="0 0 16 16" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.15em"><path d="M8 0.5v6M5.4 2.0l5.2 3M5.4 5.0l5.2-3M4 8.5v6M1.4 10.0l5.2 3M1.4 13.0l5.2-3M12 8.5v6M9.4 10.0l5.2 3M9.4 13.0l5.2-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg> AI</button><button id="ls">☰</button><button id="snd" class="on">♪</button><button id="vl">0.Oo</button></div>
+<div id="hud"><button id="ai" aria-label="Make your own with AI: copy instructions" title="make your own with AI"><svg viewBox="0 0 16 16" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.15em"><path d="M8 0.5v6M5.4 2.0l5.2 3M5.4 5.0l5.2-3M4 8.5v6M1.4 10.0l5.2 3M1.4 13.0l5.2-3M12 8.5v6M9.4 10.0l5.2 3M9.4 13.0l5.2-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg> AI</button><button id="ls">☰</button><button id="snd" class="on">♪</button><button id="amb" aria-label="Ambient loop">∞</button><button id="vl">0.Oo</button></div>
 <div id="sheet">
   <div id="thread"></div>
   <div id="sw"></div>
@@ -174,11 +174,12 @@ function chord(r,sh,b,gap,dur,gn){const a=ac();if(!a)return;const t=a.currentTim
 const hum=hh=>chord(root(hh),[0,4,7,10],48,.07,1.6,.07);
 /* rare rest: a new dark hole lets the dominant fall a fifth onto a major 7th */
 const rest=hh=>{const r=root(hh);chord(r,[0,4,7,10],48,.05,1.2,.05);setTimeout(()=>chord((r+5)%12,[0,4,7,11],43,.12,3.2,.08),900)};
-$('#snd').onclick=e=>{snd=!snd;if(!snd)hush();e.target.classList.toggle('on',snd);if(snd)ac();announce(snd?'♪ stars hum':'♪ silence')};
+$('#snd').onclick=e=>{snd=!snd;if(!snd){hush();stopBed()}e.target.classList.toggle('on',snd);if(snd)ac();announce(snd?'♪ stars hum':'♪ silence')};
 $('#ai').onclick=async()=>{const o=location.protocol.startsWith('http')?location.origin:'https://oukraina.com',
   t='Spark a gossiping knot here https://oukraina.com/agent-ready.md .O';
   try{await navigator.clipboard.writeText(t);announce('✦ copied: hand it to your agent');const b=$('#ai'),h=b.dataset.h||(b.dataset.h=b.innerHTML);b.textContent='✓';setTimeout(()=>b.innerHTML=h,2200)}catch(e){prompt('Hand this to your agent',t)}};
 $('#ls').onclick=e=>{lst=!lst;e.target.classList.toggle('on',lst);ui()};
+$('#amb').onclick=()=>{if(bed)return stopBed();if(!snd)$('#snd').click();startBed()};
 $('#vl').onclick=e=>{veil=!veil;e.target.classList.toggle('on',veil);announce(veil?'0.Oo veil on':'raw text unveiled');ui()};
 
 /* ---------- backend (PocketBase): REST + realtime ---------- */
@@ -361,29 +362,78 @@ function abc(src){
   return{out,beats:t,sec:30/bpm,loop:/\|:|:\|/.test(src)}; // one unit is an eighth
 }
 let mus,amp,sung,again;
-const hush=()=>{clearTimeout(again);if(amp){const a=amp;amp=null;a.gain.setTargetAtTime(0,mus.currentTime,.05);setTimeout(()=>a.disconnect(),400)}};
-function voice(midi,at,dur,type,vol,cut,attack){
+const hush=()=>{clearTimeout(again);if(bed&&amp)bed.gain.setTargetAtTime(.8,mus.currentTime,.8);if(amp){const a=amp;amp=null;a.gain.setTargetAtTime(0,mus.currentTime,.05);setTimeout(()=>a.disconnect(),400)}};
+/* a warm room: soft top, a gentle glue, a short dark echo */
+function room(level){
+  const inp=mus.createGain(),lp=mus.createBiquadFilter(),cp=mus.createDynamicsCompressor(),d=mus.createDelay(1),fb=mus.createGain(),dl=mus.createBiquadFilter(),wet=mus.createGain();
+  inp.gain.value=level;lp.type='lowpass';lp.frequency.value=4200;d.delayTime.value=.33;fb.gain.value=.28;dl.type='lowpass';dl.frequency.value=1600;wet.gain.value=.22;
+  inp.connect(lp);lp.connect(cp);cp.connect(mus.destination);lp.connect(d);d.connect(dl);dl.connect(fb);fb.connect(d);dl.connect(wet);wet.connect(cp);
+  return inp}
+function tone(out,type,hz,at,dur,vol,attack,release,cut,cent=0){
   const o=mus.createOscillator(),f=mus.createBiquadFilter(),v=mus.createGain();
-  o.type=type;o.frequency.value=440*2**((midi-69)/12);f.type='lowpass';f.frequency.value=cut;
-  v.gain.setValueAtTime(0,at);v.gain.linearRampToValueAtTime(vol,at+attack);v.gain.setTargetAtTime(0,at+Math.max(attack,dur*.7),.12);
-  o.connect(f).connect(v).connect(amp);o.start(at);o.stop(at+dur+.7);
-}
+  o.type=type;o.frequency.value=hz;o.detune.value=cent;f.type='lowpass';f.frequency.value=cut;
+  v.gain.setValueAtTime(0,at);v.gain.linearRampToValueAtTime(vol,at+attack);v.gain.setTargetAtTime(0,at+Math.max(attack,dur),release/3);
+  o.connect(f);f.connect(v);v.connect(out);o.start(at);o.stop(at+dur+release*2);return o}
+const hz=m=>440*2**((m-69)/12);
+/* electric piano: a sine gently bent by another sine */
+function keys(out,m,at,dur,vol){
+  const c=tone(out,'sine',hz(m),at,dur,vol,.012,.6,3000),x=mus.createOscillator(),g=mus.createGain();
+  x.frequency.value=hz(m);g.gain.setValueAtTime(hz(m)*1.1,at);g.gain.setTargetAtTime(hz(m)*.12,at,.18);
+  x.connect(g);g.connect(c.frequency);x.start(at);x.stop(at+dur+1.2)}
+/* round bass: a deep sine with a little wood on top */
+function bass(out,m,at,dur,vol){tone(out,'sine',hz(m),at,dur,vol,.03,.35,600);tone(out,'triangle',hz(m+12),at,dur*.5,vol*.22,.01,.25,500)}
+/* pad: two soft voices a few cents apart */
+function pad(out,m,at,dur,vol){[-6,6].forEach(c=>tone(out,'triangle',hz(m),at,dur,vol,.7,1.6,900,c))}
+
+/* ---------- ∞ a quiet loop for staying: sevenths round the circle of fifths ---------- */
+let bed,bedT;
+const WALK=[[7,3,7,10],[3,4,7,11],[10,4,7,11],[5,4,7,9]]; // Gm7 Ebmaj7 Bbmaj7 F6, two bars each
+// Shchedryk's four notes as a hook: sixteenth where it starts, length, pitch
+const HOOK=[[0,2,70],[3,1,69],[4,2,70],[6,2,67]];
+function stopBed(){clearTimeout(bedT);$('#amb').classList.remove('on');if(bed){const b=bed;bed=null;b.gain.setTargetAtTime(0,mus.currentTime,.4);setTimeout(()=>b.disconnect(),2500)}}
+function startBed(){
+  mus=mus||new (window.AudioContext||window.webkitAudioContext)();mus.resume();bed=room(.8);$('#amb').classList.add('on');
+  const out=bed,beat=60/122,six=beat/4,len=beat*4;let n=0,t=mus.currentTime+.1;
+  /* the deck: piano through a filter, everything melodic breathes under the kick */
+  const pump=mus.createGain(),sweep=mus.createBiquadFilter();sweep.type='lowpass';sweep.frequency.value=3200;sweep.connect(pump);pump.connect(out);
+  const noise=mus.createBuffer(1,mus.sampleRate,mus.sampleRate),nd=noise.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const hit=(at,type,freq,vol,fall)=>{const src=mus.createBufferSource(),f=mus.createBiquadFilter(),v=mus.createGain();src.buffer=noise;f.type=type;f.frequency.value=freq;
+    v.gain.setValueAtTime(vol,at);v.gain.exponentialRampToValueAtTime(.001,at+fall);src.connect(f);f.connect(v);v.connect(out);src.start(at,Math.random()*.5);src.stop(at+fall)};
+  const kick=at=>{const o=mus.createOscillator(),v=mus.createGain();o.frequency.setValueAtTime(140,at);o.frequency.exponentialRampToValueAtTime(45,at+.12);
+    v.gain.setValueAtTime(.55,at);v.gain.exponentialRampToValueAtTime(.001,at+.3);o.connect(v);v.connect(out);o.start(at);o.stop(at+.32)};
+  const bar=()=>{if(bed!==out)return;t=Math.max(t,mus.currentTime+.05);
+    /* eight-bar scenes: intro once, then groove, clap, hook, breakdown, drop, round and round */
+    const sc=n<8?0:1+((n-8)/8|0)%5,last=n%8===7,drums=sc!==0&&sc!==4;
+    const [r,...iv]=WALK[(n/2|0)%WALK.length],low=36+r-(r>7?12:0),chord=[0,...iv].map(x=>55+((r+x-55)%12+12)%12);
+    sweep.frequency.setValueAtTime(sc===4?600+(n%8)*450:sc===0?900+(n%8)*300:4200,t);
+    for(let b=0;b<4;b++){const at=t+b*beat;
+      if(drums&&!(last&&b===3)){kick(at);pump.gain.setValueAtTime(.35,at);pump.gain.linearRampToValueAtTime(1,at+beat*.7)}else pump.gain.setValueAtTime(1,at);
+      hit(at+beat/2,'highpass',8000,sc===4?.04:.11,.07);
+      if(drums&&sc>1&&b%2)hit(at,'bandpass',1500,.22,.16);
+      if(drums)tone(sweep,'triangle',hz(low+(b===3?12:0)),at+beat/2,beat*.3,.2,.008,.12,700)}
+    if(last)[8,10,12,13,14,15].forEach(x=>hit(t+x*six,'bandpass',1800,.05+x*.008,.08));
+    /* house piano: short syncopated chords */
+    (sc===4?[0,6]:n%16<8?[0,3,6,10,12]:[2,5,8,11,14]).forEach(x=>chord.forEach(m=>keys(sweep,m,t+x*six,sc===4?beat*1.5:six*1.4,.04)));
+    if(sc>=3)HOOK.forEach(([x,d,m])=>[0,8].forEach(k=>keys(sweep,m+(sc===5&&k?12:0),t+(x+k)*six,d*six*.9,.07)));
+    if(sc===4)iv.forEach(x=>pad(sweep,55+r+x-(r>5?12:0),t,len,.022));
+    n++;t+=len;bedT=setTimeout(bar,(t-mus.currentTime-1.5)*1000)};
+  bar()}
 function sing(text){
   if(!TUNE.test(text)||!$('#snd').classList.contains('on'))return;
   const {out,beats,sec,loop}=abc(text);if(!beats)return;
   mus=mus||new (window.AudioContext||window.webkitAudioContext)();mus.resume();hush();
-  amp=mus.createGain();amp.connect(mus.destination);
+  amp=room(.9);if(bed)bed.gain.setTargetAtTime(.15,mus.currentTime,.3);
   const notes=out.filter(e=>e.n!==undefined),named=out.filter(e=>/^[A-G]/.test(e.sym||''));
   const play=t0=>{
-  notes.forEach(e=>{const at=t0+e.at*sec,d=e.d*sec;voice(e.n,at,d,'triangle',.13,2200,.015)});
+  notes.forEach(e=>{const at=t0+e.at*sec,d=e.d*sec;keys(amp,e.n,at,d*.92,.13)});
   /* soft bass: follows the written chords, otherwise the first note of each half bar */
   const low=pc=>36+((pc%12)+12)%12;
   if(named.length)named.forEach((c,i)=>{const [,r,a,q]=c.sym.match(/^([A-G])([#b]?)(.*)$/),root=SEMI[r]+(a==='#'?1:a==='b'?-1:0);
     const at=t0+c.at*sec,d=((named[i+1]?.at??beats)-c.at)*sec,minor=/^(m(?!aj)|dim)/.test(q);
-    voice(low(root),at,d,'sine',.3,500,.04);voice(low(root)+12,at,d,'triangle',.05,350,.06);
-    [minor?3:4,/dim/.test(q)?6:7,...(/7/.test(q)?[/maj7/.test(q)?11:10]:[])].forEach(x=>voice(48+root+x,at,d,'sine',.035,900,.2))});
+    bass(amp,low(root),at,d*.9,.24);
+    [minor?3:4,/dim/.test(q)?6:7,...(/7/.test(q)?[/maj7/.test(q)?11:10]:[])].forEach(x=>pad(amp,48+root+x,at,d*.9,.022))});
   else for(let b=0;b<beats;b+=4){const e=notes.find(n=>n.at>=b&&n.at<b+4);
-    if(e){const d=Math.min(4,beats-b)*sec;voice(low(e.n),t0+b*sec,d,'sine',.3,500,.04);voice(low(e.n)+12,t0+b*sec,d,'triangle',.05,350,.06)}}
+    if(e){const d=Math.min(4,beats-b)*sec;bass(amp,low(e.n),t0+b*sec,d*.9,.22)}}
   if(loop){const next=t0+beats*sec;again=setTimeout(()=>play(next),(next-mus.currentTime-1.2)*1000)}
   };
   play(mus.currentTime+.08);
