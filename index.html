@@ -14,6 +14,8 @@ URL    #<id>                    open one gossip
        #@lat,lng     (15+ dec)  also an IPv6 address (61 bits lat, 64 bits lng)
        Knot order: server at that address, then the first node, then this browser (localStorage).
 TUNES  text starting with ♪ is a small part of ABC notation; |: :| loops until stopped. ∞ is a house loop.
+MAP    faint rivers and settlement names come from the Overpass API (OpenStreetMap), cached per cell.
+       Only those two: never add military, energy or other sensitive objects.
 CODE   <style>, markup, then one <script> wrapped in a function, sections marked /* ---------- name ---------- */:
        earth (place, window), field, draw, hills, tunes, knot (geoOf/ipOf/ip4Of, tie).
 
@@ -121,6 +123,7 @@ html,body{background:#070B16}
 #thread .row.f{background:#1B2747;border-left:4px solid var(--c);border-radius:8px}
 #play{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:20;width:72px;height:72px;border:0;border-radius:50%;background:#FFD500;color:#070B16;font-size:28px;cursor:pointer}
 #play[hidden]{display:none}
+#osm{position:fixed;left:8px;bottom:4px;z-index:1;font:10px system-ui,sans-serif;color:#8494B8;opacity:.6;text-decoration:none}
 </style>
 </head>
 <body>
@@ -138,6 +141,7 @@ html,body{background:#070B16}
   <div id="uni" hidden><nav></nav><div></div></div>
   <div id="in"><input id="txt" autocapitalize="off" autocomplete="off" spellcheck="false"><button id="sym" type="button" aria-label="Unicode">Ω</button><button id="go">.o</button></div>
 </div>
+<a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
 <script>
 (()=>{
 const $=s=>document.querySelector(s),K='oukraina_sky_v1',W=21*36e5,HUES=[45,198,272,155,332,22,215];
@@ -367,7 +371,7 @@ function hills(now,P){
     return{d,k}});
   pk=Q.sort((a,b)=>b.v-a.v);
 }
-const ridges=()=>hl.forEach(({d,k})=>{c.strokeStyle=k<5?`hsla(250,55%,75%,${.07+k*.05})`:`hsla(45,100%,${55+k*3}%,.65)`;c.lineWidth=.6+k*.1;c.stroke(d)});
+const ridges=()=>hl.forEach(({d,k})=>{c.strokeStyle=k<5?`hsla(250,55%,75%,${.09+k*.06})`:`hsla(45,100%,${55+k*3}%,.9)`;c.lineWidth=.8+k*.12;c.stroke(d)});
 /* names: the loudest first, never on top of each other */
 function names(){const got=[];c.save();c.textAlign='center';c.textBaseline='top';c.shadowColor='#070B16';c.shadowBlur=8;c.fillStyle='#E8EEF9';
   [...pk].sort((a,b)=>sel.includes(b.g.id)-sel.includes(a.g.id)).forEach(({g,v})=>{const p=toS(at(g));if(got.length>=14||cyph(g)||got.some(q=>Math.abs(q.x-p.x)<160&&Math.abs(q.y-p.y)<52))return;got.push(p);
@@ -479,6 +483,33 @@ function sing(text){
   play(mus.currentTime+.08);
 }
 
+/* ---------- landmarks: rivers and settlement names from OpenStreetMap, nothing more, to keep one's bearings ---------- */
+const LAND=new Map();let ground=null,landNext=0;
+function land(now){
+  if(pan||now<landNext)return;
+  const z=span(),la=Math.round(GEO.lat/z)*z,ln=Math.round(GEO.lng/z)*z,key=`${GEO.d}:${la.toFixed(2)}:${ln.toFixed(2)}`;
+  if(LAND.has(key)){ground=LAND.get(key);return}
+  landNext=now+5000; // one gentle question at a time
+  try{const old=localStorage.getItem('land:'+key);if(old){LAND.set(key,JSON.parse(old));return}}catch(e){}
+  const box=[Math.max(-90,la-1.7*z),Math.max(-180,ln-1.7*z),Math.min(90,la+1.7*z),Math.min(180,ln+1.7*z)].map(v=>v.toFixed(4)).join(',');
+  const kinds=GEO.d?'city|town|suburb|village':'city|town';
+  const q=`[out:json][timeout:15];node["place"~"^(${kinds})$"](${box});out 60;way["waterway"="river"](${box});out geom 250;`;
+  fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q)).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{
+    const rank={city:0,town:1,suburb:2,village:3},v={rivers:[],places:[]};
+    j.elements.forEach(e=>{const t=e.tags||{};
+      if(e.type==='way'&&e.geometry)v.rivers.push(e.geometry.map(g=>[g.lat,g.lon]));
+      else if(e.type==='node'){const name=UK?(t['name:uk']||t.name):(t['name:en']||t.name);if(name)v.places.push([e.lat,e.lon,name,rank[t.place]])}});
+    v.places.sort((a,b)=>a[3]-b[3]);LAND.set(key,v);try{localStorage.setItem('land:'+key,JSON.stringify(v))}catch(e){}
+  }).catch(()=>{landNext=performance.now()+30000});
+}
+function landmarks(){if(!ground)return;const z=span(),pt=(la,ln)=>toS({x:(ln-GEO.lng)/z,y:(GEO.lat-la)/z});
+  c.save();c.strokeStyle=`rgba(90,160,240,${[.07,.11,.17][GEO.d]})`;c.lineWidth=1;c.lineJoin='round';
+  ground.rivers.forEach(r=>{c.beginPath();r.forEach(([a,b],i)=>{const p=pt(a,b);i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)});c.stroke()});
+  c.fillStyle='rgba(165,180,215,.35)';c.font='11px system-ui,sans-serif';c.textAlign='center';const got=[];
+  ground.places.forEach(([a,b,name,k])=>{const p=pt(a,b);if(p.x<0||p.x>w||p.y<0||p.y>h||got.length>=18||got.some(o=>Math.abs(o.x-p.x)<90&&Math.abs(o.y-p.y)<24))return;got.push(p);
+    c.fillRect(p.x-1.5,p.y-1.5,3,3);c.fillText(k?name:name.toUpperCase(),p.x,p.y-7)});
+  c.restore()}
+
 /* ---------- draw ---------- */
 const dust=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.1+.3,s:Math.random()*.8+.2,p:Math.random()*6}));
 function frame(now){
@@ -489,7 +520,7 @@ function frame(now){
   /* sky: a quiet piece of cosmos */
   dust.forEach((s,i)=>{const x=s.x*w,y=s.y*h,a=.12+.08*Math.sin(t*s.s+s.p);
     c.fillStyle=c.strokeStyle=`rgba(255,250,235,${a.toFixed(3)})`;c.beginPath();c.arc(x,y,s.r*.6,0,7);c.fill()});
-  hills(now,P);ridges();
+  land(now);landmarks();hills(now,P);ridges();
   const S=new Map(P.map(g=>[g.id,toS(at(g))]));
   P.forEach(g=>{const y=cyph(g);if(!y)return;const p=S.get(g.id),R=y.r*Math.min(f.hx,f.hy),on=sel.includes(g.id),ag=(Date.now()-g.ts)/W;
     c.save();c.translate(p.x,p.y);c.globalAlpha=(ag<.7?1:1-(ag-.7)/.3*.65)*(on?.9:.5);c.strokeStyle=`hsl(${g.hue},85%,68%)`;c.lineWidth=1.1;c.beginPath();
