@@ -548,9 +548,9 @@ async function tie(){
   const h=location.hash.slice(1),m=h.match(/^@(-?\d+\.\d{15,}),(-?\d+\.\d{15,})$/)||h.match(/^@(-?\d+\.\d{3}),(-?\d+\.\d{3})$/); // 18 digits: IPv6, 3: IPv4
   place(h);if(m)KNOT={lat:GEO.lat,lng:GEO.lng,tag:'#'+h};
   if(m){const v4=m[1].split('.')[1].length===3,ip=v4?ip4Of(m[1],m[2]):ipOf(m[1],m[2]); // 1. the knot this point is
-    // a name that carries the IP can hold a certificate; a bare IP over http works from a file
-    const tries=[`https://${v4?ip+'.nip.io':ip.replace(/:/g,'-')+'.sslip.io'}`];
-    if(location.protocol!=='https:')tries.push(`http://${v4?ip:`[${ip}]`}`);
+    // the address is all we need; a certificate for it is the node owner's business
+    const host=v4?ip:`[${ip}]`,tries=[`https://${host}`];
+    if(location.protocol!=='https:')tries.push(`http://${host}`);
     for(const u of tries)if(await answers(u)){PB=u;announce('.O '+ip);return}}
   if(await answers(PB))return;                      // 2. the first node
   LOCAL=true;announce(UK?'◇ вузли мовчать, шу-чу лишається тут':'◇ no node answers, whispers stay here'); // 3. this browser
