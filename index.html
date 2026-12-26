@@ -7,7 +7,7 @@
 WHAT   A gossip is a short text (64 signs) at a place. It can link to other gossips. It lasts 21 hours.
        The sky is a window on a map: x = lng, y = lat, north up. Hills = where talk piles up.
 NODE   PocketBase, collection "gossips": text, hue, links[], x, y, created. First node: https://oukraina-pb.fly.dev
-       Read and create are open; update and delete are locked (API rules on the node).
+       Listing needs a point (?x=lng&y=lat) and returns only 20 km around it; create is open; update and delete are locked.
 URL    #<id>                    open one gossip
        #@50.5,30.5   (0-2 dec)  a view of the map, first node
        #@lat,lng     (3 dec)    also an IPv4 address (16 bits lat, 16 bits lng)
@@ -214,20 +214,24 @@ const api=(p,o)=>fetch(PB+'/api/collections/gossips/records'+p,{headers:{'Conten
 const norm=r=>({id:r.id,text:String(r.text||'').slice(0,140),hue:+r.hue||45,links:Array.isArray(r.links)?r.links:[],x:+r.x||0,y:+r.y||0,source:r.source,ts:r.created?Date.parse(String(r.created).replace(' ','T')):(r.ts||Date.now())});
 const up=r=>{const g=norm(r);if(!g.text)return null;const i=G.findIndex(k=>k.id===g.id);i<0?G.push(g):G[i]=g;return g};
 /* everything inside the time window, page by page */
-const sync=async()=>{try{ // the node's last 21 hours, once
-  const q='?perPage=500&sort=-created&filter='+encodeURIComponent(`created>="${new Date(Date.now()-W).toISOString().replace('T',' ')}"`);
+/* the node tells only about the point you name: ?x=lng&y=lat (its API rule requires it) */
+let HERE=null,CID=null,ES=null,heard='',hear=()=>{};
+const listen=()=>{if(CID&&HERE){const name='gossips/*?options='+encodeURIComponent(JSON.stringify({query:HERE}));if(ES&&heard)ES.removeEventListener(heard,hear);heard=name;ES&&ES.addEventListener(name,hear);fetch(PB+'/api/realtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:CID,subscriptions:[name]})}).catch(()=>{})}};
+const ask=()=>{HERE={x:GEO.lng.toFixed(3),y:GEO.lat.toFixed(3)};sync();listen()};
+const sync=async()=>{if(!HERE)return;try{
+  const q=`?x=${HERE.x}&y=${HERE.y}&perPage=500&sort=-created&filter=`+encodeURIComponent(`created>="${new Date(Date.now()-W).toISOString().replace('T',' ')}"`);
   for(let p=1,all=1;p<=all;p++){const res=await api(q+'&page='+p);res.items.forEach(up);all=res.totalPages}save();ui()}catch(e){}};
 /* arrive: by a gossip's id, by coordinates, or at home */
 async function arrive(){
   if(want&&!place(want)){try{const g=up(await api('/'+want));if(g&&g.ts>=Date.now()-W){goTo(g);sel=[g.id];placed=true}
       else announce(UK?'◌ ця чутка вже згасла':'◌ that gossip has faded')}catch(e){if(e===404)announce(UK?'◌ ця чутка вже згасла':'◌ that gossip has faded')}}
   want='';
-  look();sync();
+  look();ask();
 }
-function rt(){try{const es=new EventSource(PB+'/api/realtime');
-es.addEventListener('PB_CONNECT',async e=>{$('#dot').classList.add('live');announce('◈ the sky is live');await fetch(PB+'/api/realtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:JSON.parse(e.data).clientId,subscriptions:['gossips']})})});
-es.addEventListener('gossips',e=>{const v=JSON.parse(e.data);if(v.action==='delete'){G=G.filter(g=>g.id!==v.record.id);return}const fresh=!G.some(g=>g.id===v.record.id),g=up(v.record);if(g&&fresh&&v.action==='create'){if(g.text[0]!=='.')hum(g.hue);announce(g.source==='agent'?'✦ an agent placed a star':'✨ a new gossip in the sky')}save();ui()});
-es.onerror=()=>{$('#dot').classList.remove('live');announce('◇ the sky is quiet (offline)')}}catch(e){}}
+function rt(){try{const es=new EventSource(PB+'/api/realtime');ES=es;
+es.addEventListener('PB_CONNECT',e=>{$('#dot').classList.add('live');announce('◈ the sky is live');CID=JSON.parse(e.data).clientId;listen();sync()});
+es.onmessage=null;const onGossip=e=>{const v=JSON.parse(e.data);if(v.action==='delete'){G=G.filter(g=>g.id!==v.record.id);return}const fresh=!G.some(g=>g.id===v.record.id),g=up(v.record);if(g&&fresh&&v.action==='create'){if(g.text[0]!=='.')hum(g.hue);announce(g.source==='agent'?'✦ an agent placed a star':'✨ a new gossip in the sky')}save();ui()};
+hear=onGossip;es.onerror=()=>{$('#dot').classList.remove('live');announce('◇ the sky is quiet (offline)')}}catch(e){}}
 
 async function say(text,links){
   const to=links.length&&G.find(k=>k.id===links[0]),n=to?G.filter(k=>k.links.includes(to.id)).length:0,a=n*2.39996,z=span();
@@ -285,10 +289,10 @@ function ui(){
 }
 async function hash(){const id=location.hash.slice(1);if(!id)return;
   if(/^@(-?\d+\.\d{3},-?\d+\.\d{3}|-?\d+\.\d{15,},-?\d+\.\d{15,})$/.test(id)&&(!KNOT||KNOT.tag!=='#'+id))return location.reload(); // an address: keep every digit, find its knot
-  if(id[0]==='@'){if('#'+id!==tag()&&place(id)){sel=[];look()}return}
+  if(id[0]==='@'){if('#'+id!==tag()&&place(id)){sel=[];look();ask()}return}
   if(sel.length===1&&sel[0]===id)return;
   let g=alive().find(g=>g.id===id);if(!g)try{g=up(await api('/'+id))}catch(e){}
-  if(g&&g.ts>=Date.now()-W){goTo(g);sel=[id];look()}}
+  if(g&&g.ts>=Date.now()-W){goTo(g);sel=[id];look();ask()}}
 addEventListener('hashchange',hash);
 /* a pager line: 64 signs, an icon counts as one; tunes may run longer */
 const cap=t=>{const max=64;let o='',n=0,r=0;
@@ -320,7 +324,7 @@ const cyph=g=>{if(g._cy===undefined){const t=g.text.trim(),m=t.match(/^0\.Oo:(po
 /* the logo calls the agents on the node, so everyone sees what they bring */
 // the mark leads home
 $('#mark').onclick=()=>{if(KNOT){history.replaceState(null,'','#@50.5,30.5');return location.reload()} // leave the knot for the first node
-  GEO={lat:50.5,lng:30.5,d:1};sel=[];mark=null;look();tell('home')};
+  GEO={lat:50.5,lng:30.5,d:1};sel=[];mark=null;look();ask();tell('home')};
 
 /* ---------- touch ---------- */
 const hit=(x,y)=>{const P=pool();for(let i=P.length-1;i>=0;i--){const g=P[i],s=toS(at(g));if(Math.hypot(x-s.x,y-s.y)<=[24,30,44][stage(D.get(g.id)||0)]*(w<700?1.4:1))return g}return null};
