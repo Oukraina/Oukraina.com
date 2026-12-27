@@ -179,6 +179,8 @@ const toF=(x,y)=>{const f=F();return{x:(x-f.cx)/f.hx,y:(y-f.cy)/f.hy}};
 /* a star sits where it was said: north is up */
 let NO=false;
 const at=g=>({x:(g.x-GEO.lng)/span()+(NO?0:g._dx||0),y:(GEO.lat-g.y)/span()+(NO?0:g._dy||0)});
+const gone=id=>!alive().some(k=>k.id===id);
+const live=g=>g.links.filter(id=>!gone(id)).length+alive().filter(k=>k.links.includes(g.id)).length;
 const real=g=>`${g.y.toFixed(3)}, ${g.x.toFixed(3)}`;
 const alive=()=>G.filter(g=>g.ts>=Date.now()-W);
 const pool=()=>{return alive().filter(near).sort((a,b)=>a.ts-b.ts)};
@@ -254,7 +256,7 @@ function row(g,f,tap){
   const d=document.createElement('div');d.className='row'+(f?' f':'');d.style.setProperty('--c',`hsl(${g.hue},90%,66%)`);
   const m=document.createElement('div');m.className='meta';
   const mins=Math.round((Date.now()-g.ts)/6e4);m.innerHTML='<span></span><span></span>';
-  m.children[0].textContent=(g.source==='agent'?'✦ ':'')+`#${g.id.slice(-4)} · ${D.get(g.id)||0} ${T.n} · ${real(g)}`;m.children[1].textContent=mins<1?'now':mins<60?mins+'m':(mins/60).toFixed(1)+'h';
+  m.children[0].textContent=(g.source==='agent'?'✦ ':'')+`#${g.id.slice(-4)} · ${live(g)} ${T.n}${g.links.some(gone)?' · '+(UK?'відлуння':'echo'):''} · ${real(g)}`;m.children[1].textContent=mins<1?'now':mins<60?mins+'m':(mins/60).toFixed(1)+'h';
   const t=document.createElement('div');t.className='txt'+(veil?' v':'');veil?t.textContent=enc(g.text):rich(t,g.text);
   d.append(m,t);if(tap){d.style.cursor='pointer';d.onclick=e=>{if(e.target.tagName!=='A')tap()}}return d;
 }
@@ -530,7 +532,12 @@ function frame(now){
     else{const V=[...y.s].map((s,i)=>{const q=i*2.39996+t*.03,r=R*({'0':.35,'.':.55,'o':.75,'O':1}[s]);return[Math.cos(q)*r,Math.sin(q)*r]});V.forEach((v,i)=>i?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));V.forEach(v=>{c.moveTo(v[0]+1.6,v[1]);c.arc(v[0],v[1],1.6,0,6.2832)})}
     c.stroke();c.restore()});
   c.save();c.setLineDash([2,6]);c.lineWidth=1.2;
-  P.forEach(g=>g.links.forEach(i=>{if(!S.has(i))return;const a=S.get(g.id),b=S.get(i);
+  const living=new Set(alive().map(g=>g.id));
+  P.forEach(g=>g.links.forEach(i=>{if(!living.has(i)){const a=S.get(g.id),n=[...i].reduce((v,ch)=>v*31+ch.charCodeAt(0)>>>0,7),t=(n%628)/100,
+      bx=a.x+Math.cos(t)*42,by=a.y+Math.sin(t)*42,fade=c.createLinearGradient(a.x,a.y,bx,by);
+    fade.addColorStop(0,'rgba(232,238,249,.45)');fade.addColorStop(1,'rgba(232,238,249,0)');c.strokeStyle=fade;c.beginPath();c.moveTo(a.x,a.y);
+    c.quadraticCurveTo((a.x+bx)/2-(by-a.y)*.25,(a.y+by)/2+(bx-a.x)*.25,bx,by);c.stroke();return}
+    if(!S.has(i))return;const a=S.get(g.id),b=S.get(i);
     c.strokeStyle=`rgba(232,238,249,${sel.includes(g.id)||sel.includes(i)?.8:.22})`;c.beginPath();c.moveTo(a.x,a.y);
     c.quadraticCurveTo((a.x+b.x)/2-(b.y-a.y)*.15,(a.y+b.y)/2+(b.x-a.x)*.15,b.x,b.y);c.stroke()}));
   c.restore();
