@@ -129,6 +129,12 @@ html,body{background:#070B16}
 #about h2{font-size:26px;color:#FFD500;margin-bottom:10px}
 #about p{margin-top:10px}
 #about p:nth-of-type(n+3){color:#8494B8;font-size:13px}
+#ms{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:25;background:#0D1427;border:1px solid #22304F;border-radius:14px;padding:8px;text-align:center}
+#ms[hidden]{display:none}
+#msg{display:grid;grid-template-columns:repeat(9,min(34px,9.5vw));grid-auto-rows:min(34px,9.5vw);gap:2px;margin-top:8px}
+#msg button{border:0;border-radius:4px;background:#22304F;color:#FFD500;font:16px system-ui,sans-serif;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#msg button.o{background:#05060F}
+#msf{background:none;border:0;color:#FFD500;font:16px ui-monospace,monospace;cursor:pointer}
 </style>
 </head>
 <body>
@@ -139,7 +145,8 @@ html,body{background:#070B16}
   <button id="mark" aria-label="Oukraina"><b id="dot"></b>Oukraina</button>
   <div id="hint"></div>
 </header>
-<div id="hud"><button id="why" aria-label="?" aria-expanded="false">?</button><button id="ai" aria-label="Make your own with AI: copy instructions" title="make your own with AI"><svg viewBox="0 0 16 16" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.15em"><path d="M8 0.5v6M5.4 2.0l5.2 3M5.4 5.0l5.2-3M4 8.5v6M1.4 10.0l5.2 3M1.4 13.0l5.2-3M12 8.5v6M9.4 10.0l5.2 3M9.4 13.0l5.2-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg> AI</button><button id="ls">☰</button><button id="snd" class="on">♪</button><button id="amb" aria-label="Ambient loop">∞</button><button id="vl">0.Oo</button></div>
+<div id="hud"><button id="why" aria-label="?" aria-expanded="false">?</button><button id="ai" aria-label="Make your own with AI: copy instructions" title="make your own with AI"><svg viewBox="0 0 16 16" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.15em"><path d="M8 0.5v6M5.4 2.0l5.2 3M5.4 5.0l5.2-3M4 8.5v6M1.4 10.0l5.2 3M1.4 13.0l5.2-3M12 8.5v6M9.4 10.0l5.2 3M9.4 13.0l5.2-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg> AI</button><button id="ls">☰</button><button id="snd" class="on">♪</button><button id="amb" aria-label="Ambient loop">∞</button><button id="pl" aria-label="Play the game" aria-pressed="false">▶</button><button id="vl">0.Oo</button></div>
+<div id="ms" hidden><button id="msf" type="button" aria-label="New game"></button><div id="msg"></div></div>
 <div id="sheet">
   <div id="thread"></div>
   <div id="sw"></div>
@@ -477,7 +484,9 @@ function startBed(){
   const bar=()=>{if(bed!==out)return;t=Math.max(t,mus.currentTime+.05);
     /* eight-bar scenes: intro once, then groove, clap, hook, breakdown, drop, round and round */
     const sc=n<8?0:1+((n-8)/8|0)%5,last=n%8===7,drums=sc!==0&&sc!==4;
-    const [r,...iv]=WALK[(n/2|0)%WALK.length],low=36+r-(r>7?12:0),chord=[0,...iv].map(x=>55+((r+x-55)%12+12)%12);
+    /* the sky is the score: each star's colour is a step on the circle of fifths, a chord every two bars */
+    const S9=pool(),star=S9[(n/2|0)%(S9.length||1)];
+    const [r,...iv]=star?[root(star.hue),4,7,10]:WALK[(n/2|0)%WALK.length],low=36+r-(r>7?12:0),chord=[0,...iv].map(x=>55+((r+x-55)%12+12)%12);
     sweep.frequency.setValueAtTime(sc===4?600+(n%8)*450:sc===0?900+(n%8)*300:4200,t);
     for(let b=0;b<4;b++){const at=t+b*beat;
       if(drums&&!(last&&b===3)){kick(at);pump.gain.setValueAtTime(.35,at);pump.gain.linearRampToValueAtTime(1,at+beat*.7)}else pump.gain.setValueAtTime(1,at);
@@ -487,7 +496,16 @@ function startBed(){
     if(last)[8,10,12,13,14,15].forEach(x=>hit(t+x*six,'bandpass',1800,.05+x*.008,.08));
     /* house piano: short syncopated chords */
     (sc===4?[0,6]:n%16<8?[0,3,6,10,12]:[2,5,8,11,14]).forEach(x=>chord.forEach(m=>keys(sweep,m,t+x*six,sc===4?beat*1.5:six*1.4,.04)));
-    if(sc>=3)HOOK.forEach(([x,d,m])=>[0,8].forEach(k=>keys(sweep,m+(sc===5&&k?12:0),t+(x+k)*six,d*six*.9,.07)));
+    /* boing riff: more stars, busier rhythm; each hit is one star, and it winks */
+    const hits=3+S9.length%6;
+    if(S9.length)for(let x=0,k=n*hits;x<16;x++){if((x*hits)%16>=hits)continue;
+      const g=S9[k%S9.length],at=t+x*six+(x%2?six*.25:0),f=mf(60+root(g.hue)+(k%3===2?12:0));k++;
+      const o=mus.createOscillator(),lp=mus.createBiquadFilter(),v=mus.createGain();o.type='square';lp.type='lowpass';lp.Q.value=14;
+      o.frequency.setValueAtTime(f/2,at);o.frequency.exponentialRampToValueAtTime(f,at+.06);
+      lp.frequency.setValueAtTime(3500,at);lp.frequency.exponentialRampToValueAtTime(300,at+.18);
+      v.gain.setValueAtTime(.07,at);v.gain.exponentialRampToValueAtTime(.001,at+.2);o.connect(lp);lp.connect(v);v.connect(sweep);o.start(at);o.stop(at+.22);
+      setTimeout(()=>{if(bed===out)g._b=performance.now()},(at-mus.currentTime)*1000)}
+    else if(sc>=3)HOOK.forEach(([x,d,m])=>[0,8].forEach(k=>keys(sweep,m+(sc===5&&k?12:0),t+(x+k)*six,d*six*.9,.07)));
     if(sc===4)iv.forEach(x=>pad(sweep,55+r+x-(r>5?12:0),t,len,.022));
     n++;t+=len;bedT=setTimeout(bar,(t-mus.currentTime-1.5)*1000)};
   bar()}
@@ -541,6 +559,30 @@ function landmarks(){if(!ground)return;const z=span(),pt=(la,ln)=>toS({x:(ln-GEO
 
 /* ---------- draw ---------- */
 const dust=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.1+.3,s:Math.random()*.8+.2,p:Math.random()*6}));
+/* ---------- ▶ game: mine-sweeper, every opened cell is a note ---------- */
+let F9=[],laid=false,over=false,left=0;
+const msb=$('#msf'),msg=$('#msg');
+const around=i=>{const x=i%9,y=i/9|0,o=[];for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const X=x+a,Y=y+b;if((a||b)&&X>=0&&X<9&&Y>=0&&Y<9)o.push(Y*9+X)}return o};
+const note=(n,late=0)=>setTimeout(()=>chord(root(n*30),[0],60,0,.8,.09),late);
+const face=t=>{msb.textContent=t+' '+(10-F9.filter(q=>q.flag).length)};
+function fresh(){laid=over=false;left=71;msg.replaceChildren();
+  F9=Array.from({length:81},(_,i)=>{const el=document.createElement('button'),q={el,mine:false,open:false,flag:false};let hold,held=false;
+    const flag=()=>{if(over||q.open)return;q.flag=!q.flag;el.textContent=q.flag?'⚑':'';face('.O')};
+    el.type='button';el.setAttribute('aria-label',`cell ${(i/9|0)+1},${i%9+1}`);
+    el.onpointerdown=()=>{held=false;hold=setTimeout(()=>{held=true;flag()},450)};
+    el.onpointerup=el.onpointerleave=el.onpointercancel=()=>clearTimeout(hold);
+    el.oncontextmenu=e=>{e.preventDefault();clearTimeout(hold);if(!held){held=true;flag()}};
+    el.onclick=()=>{if(held){held=false;return}dig(i)};msg.append(el);return q});face('.O')}
+function dig(i){const q=F9[i];if(over||q.open||q.flag)return;
+  if(!laid){laid=true;const no=[i,...around(i)];let m=10;while(m){const k=Math.random()*81|0;if(!F9[k].mine&&!no.includes(k)){F9[k].mine=true;m--}}}
+  if(q.mine){over=true;F9.forEach(c=>{if(c.mine)c.el.textContent='●'});chord(0,[0,1,6],36,.02,1.6,.12);return face('✕')}
+  const todo=[i];let k=0;
+  while(todo.length){const j=todo.pop(),c=F9[j];if(c.open||c.flag)continue;c.open=true;left--;c.el.className='o';
+    const n=around(j).filter(a=>F9[a].mine).length;c.el.textContent=n||'';c.el.style.color=`hsl(${n*55+150},85%,70%)`;
+    if(k<8)note(n,k++*70);if(!n)todo.push(...around(j))}
+  if(!left){over=true;rest(45);face('★')}}
+msb.onclick=fresh;
+$('#pl').onclick=e=>{const m=$('#ms');m.hidden=!m.hidden;e.target.classList.toggle('on',!m.hidden);e.target.setAttribute('aria-pressed',!m.hidden);if(!m.hidden){ac();if(!F9.length)fresh()}};
 function frame(now){
   U=w<700?1.05:1;const t=now/1e3,P=pool(),f=F();M=new Map(G.map(g=>[g.id,g]));D=new Map();
   P.forEach(g=>{D.set(g.id,(D.get(g.id)||0)+g.links.length);g.links.forEach(i=>M.has(i)&&D.set(i,(D.get(i)||0)+1))});
@@ -573,6 +615,7 @@ function frame(now){
     c.fillStyle=`hsl(${g.hue},85%,72%)`;const ch=!veil&&(TUNE.test(g.text)?'♪':glyph(g));
     if(ch){c.font="20px system-ui,'Noto Sans Egyptian Hieroglyphs','Noto Music','Noto Sans Symbols',sans-serif";c.textAlign='center';c.textBaseline='middle';c.fillText(ch,q.x,q.y)}
     else{c.beginPath();c.arc(q.x,q.y,on?5:4,0,7);c.fill()}
+    if(now-g._b<180){c.strokeStyle=`hsl(${g.hue},90%,70%)`;c.lineWidth=2;c.beginPath();c.arc(q.x,q.y,8+(now-g._b)/12,0,7);c.stroke()}
     if(on){c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(q.x,q.y,10,0,7);c.stroke()}
     if((D.get(g.id)||0)>=6&&!HS.has(g.id)){HS.add(g.id);if(armed)rest(g.hue)}});
   c.globalAlpha=1;
