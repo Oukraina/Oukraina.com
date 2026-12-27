@@ -339,7 +339,7 @@ cv.addEventListener('pointerdown',e=>{p0={x:e.clientX,y:e.clientY};moved=false;c
   if(sel.length){sel=[];mark=null;ui();return}
   pan={lat:GEO.lat,lng:GEO.lng};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!pan)return;if(Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>6)moved=true;if(!moved)return;
-  const z=span(),f=F();GEO.lng=clamp(pan.lng-(e.clientX-p0.x)/f.hx*z,180);GEO.lat=clamp(pan.lat+(e.clientY-p0.y)/f.hy*z,90);placed=true;hn=0});
+  const z=span(),f=F();GEO.lng=clamp(pan.lng-(e.clientX-p0.x)/f.hx*z,180);GEO.lat=clamp(pan.lat+(e.clientY-p0.y)/f.hy*z,90);placed=true});
 cv.addEventListener('pointerup',e=>{if(!pan)return;pan=null;if(moved){mark=null;look();tell('looking at');return}
   mark=toF(e.clientX,e.clientY);const z=span();announce(`◌ ${(GEO.lat-mark.y*z).toFixed(3)}, ${(GEO.lng+mark.x*z).toFixed(3)}`);$('#txt').focus()});
 cv.addEventListener('pointercancel',()=>{drag=null;pan=null});
@@ -355,7 +355,9 @@ setInterval(fav,1500);fav();
 
 /* ---------- hills: the sky seen from above, the busier the talk the higher the ground ---------- */
 let hl=[],pk=[],hn=0;
-const fr=g=>Math.pow(.5,(Date.now()-g.ts)/216e5);
+const LEVELS=[.18,.4,.75,1.25,2,3,4.4,6.2,8.5];
+let hc={lat:0,lng:0}; // where the sky stood when the rings were last drawn
+const fr=g=>Math.pow(.5,(Date.now()-g.ts)/216e5); // a retelling loses half its weight in six hours
 function hills(now,P){
   if(now<hn)return;hn=now+400;
   const C=10,X=Math.ceil(w/C)+1,Y=Math.ceil(h/C)+1,f=new Float32Array(X*Y),kid=new Map();
@@ -364,7 +366,8 @@ function hills(now,P){
   Q.forEach(({p,v})=>{const r=(22+9*Math.sqrt(v))/C,R=Math.ceil(r*3),px=p.x/C,py=p.y/C;
     for(let y=Math.max(0,Math.floor(py-R));y<Math.min(Y,py+R);y++)for(let x=Math.max(0,Math.floor(px-R));x<Math.min(X,px+R);x++)
       f[y*X+x]+=v*Math.exp(-((x-px)**2+(y-py)**2)/(2*r*r))});
-  hl=[.18,.4,.75,1.25,2,3,4.4,6.2,8.5].map((L,k)=>{const d=new Path2D();
+  hc={lat:GEO.lat,lng:GEO.lng};
+  hl=LEVELS.map((L,k)=>{const d=new Path2D();
     for(let y=0;y<Y-1;y++)for(let x=0;x<X-1;x++){
       const i=y*X+x,v=[f[i],f[i+1],f[i+X+1],f[i+X]],q=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]],e=[];
       for(let a=0;a<4;a++){const b=(a+1)%4;if(v[a]>L!==v[b]>L){const u=(L-v[a])/(v[b]-v[a]);e.push([(q[a][0]+(q[b][0]-q[a][0])*u)*C,(q[a][1]+(q[b][1]-q[a][1])*u)*C])}}
@@ -373,7 +376,9 @@ function hills(now,P){
     return{d,k}});
   pk=Q.sort((a,b)=>b.v-a.v);
 }
-const ridges=()=>hl.forEach(({d,k})=>{c.strokeStyle=k<5?`hsla(250,55%,75%,${.09+k*.06})`:`hsla(45,100%,${55+k*3}%,.9)`;c.lineWidth=.8+k*.12;c.stroke(d)});
+const ridges=()=>{ // while the sky is dragged the rings just ride along
+  const z=span(),a=toS({x:(hc.lng-GEO.lng)/z,y:(GEO.lat-hc.lat)/z}),o=toS({x:0,y:0});c.save();c.translate(a.x-o.x,a.y-o.y);
+  hl.forEach(({d,k})=>{c.strokeStyle=k<5?`hsla(250,55%,75%,${.09+k*.06})`:`hsla(45,100%,${55+k*3}%,.9)`;c.lineWidth=.8+k*.12;c.stroke(d)});c.restore()};
 /* names: the loudest first, never on top of each other */
 function names(){const got=[];c.save();c.textAlign='center';c.textBaseline='top';c.shadowColor='#070B16';c.shadowBlur=8;c.fillStyle='#E8EEF9';
   [...pk].sort((a,b)=>sel.includes(b.g.id)-sel.includes(a.g.id)).forEach(({g,v})=>{const p=toS(at(g));if(got.length>=14||cyph(g)||got.some(q=>Math.abs(q.x-p.x)<160&&Math.abs(q.y-p.y)<52))return;got.push(p);
