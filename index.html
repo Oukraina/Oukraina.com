@@ -148,6 +148,15 @@ const $=s=>document.querySelector(s),K='oukraina_sky_v1',W=21*36e5,HUES=[45,198,
 const UK=(navigator.language||'').toLowerCase().startsWith('uk');
 const T=UK?{tag:'.Oukraina — мережка чуток зі звуком',hint:'торкнись неба · торкайся зірок, щоб зв’язати',ph:'шу-чу...',re:'шу-чу...',n:'зв’язків'}
           :{tag:'.Oukraina — мережка чуток зі звуком',hint:'tap the sky to place · tap stars to link',ph:'шу-чу...',re:'шу-чу...',n:'links'};
+/* the sky names itself: one living slot in "___ чуток зі звуком" */
+const word=()=>{try{const P=pool(),n=P.length;
+  if(!n)return'тиша';
+  if(P.filter(g=>Date.now()-g.ts<6e5).length>=5)return'рій';                  // buzzing right now
+  if(n>1&&P.filter(g=>g.links.some(gone)).length*2>=n)return'луна';          // mostly echoes of faded roots
+  if(P.some(g=>P.filter(k=>k.links.includes(g.id)).length>=6))return'гора';  // one talk has grown tall
+  return n<8?'жменя':n<21?'купа':n<41?'копиця':'хмара';
+}catch(e){return'мережка'}}; // the sky is not there yet
+Object.defineProperty(T,'tag',{get:()=>`.Oukraina — ${word()} чуток зі звуком`});
 let PB='https://oukraina-pb.fly.dev'; // the first node
 let G=[],sel=[],mark=null,hue=45,veil=false,snd=true,drag=null,d0={x:0,y:0},moved=false,p0={x:0,y:0},M=new Map(),D=new Map(),armed=false,HS=new Set();
 try{G=JSON.parse(localStorage.getItem(K)||'[]').filter(g=>!(g.source==='agent'&&g.id.length<15))}catch(e){}
