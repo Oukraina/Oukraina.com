@@ -16,6 +16,7 @@ URL    #<id>                    open one gossip
 TUNES  text starting with ♪ is a small part of ABC notation; |: :| loops until stopped. ∞ is a house loop.
 MAP    faint rivers and settlement names come from the Overpass API (OpenStreetMap), cached per cell.
        Only those two: never add military, energy or other sensitive objects.
+VIEWS  one model, many paintings (VIEWS in the script). Shake or ◐ switches; the choice stays on the device.
 CODE   <style>, markup, then one <script> wrapped in a function, sections marked /* ---------- name ---------- */:
        earth (place, window), field, draw, hills, tunes, knot (geoOf/ipOf/ip4Of, tie).
 
@@ -149,7 +150,7 @@ html,body{background:#070B16}
   <button id="mark" aria-label="Oukraina"><b id="dot"></b>Oukraina</button>
   <div id="hint"></div>
 </header>
-<div id="hud"><button id="why" aria-label="?" aria-expanded="false">?</button><button id="ai" aria-label="Make your own with AI: copy instructions" title="make your own with AI"><svg viewBox="0 0 16 16" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.15em"><path d="M8 0.5v6M5.4 2.0l5.2 3M5.4 5.0l5.2-3M4 8.5v6M1.4 10.0l5.2 3M1.4 13.0l5.2-3M12 8.5v6M9.4 10.0l5.2 3M9.4 13.0l5.2-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg> AI</button><button id="ls">☰</button><button id="snd" class="on">♪</button><button id="amb" aria-label="Ambient loop">∞</button><button id="pl" aria-label="Play the game" aria-pressed="false">▶</button><button id="vl">0.Oo</button></div>
+<div id="hud"><button id="skin" aria-label="Інший вигляд">◐</button><button id="why" aria-label="?" aria-expanded="false">?</button><button id="ai" aria-label="Make your own with AI: copy instructions" title="make your own with AI"><svg viewBox="0 0 16 16" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.15em"><path d="M8 0.5v6M5.4 2.0l5.2 3M5.4 5.0l5.2-3M4 8.5v6M1.4 10.0l5.2 3M1.4 13.0l5.2-3M12 8.5v6M9.4 10.0l5.2 3M9.4 13.0l5.2-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg> AI</button><button id="ls">☰</button><button id="snd" class="on">♪</button><button id="amb" aria-label="Ambient loop">∞</button><button id="pl" aria-label="Play the game" aria-pressed="false">▶</button><button id="vl">0.Oo</button></div>
 <div id="ms" hidden><button id="msf" type="button" aria-label="New game"></button><div id="msg"></div></div>
 <div id="mx" hidden></div>
 <div id="sheet">
@@ -173,7 +174,16 @@ const word=()=>{try{const P=pool(),n=P.length;
   if(P.some(g=>P.filter(k=>k.links.includes(g.id)).length>=6))return'гора';  // one talk has grown tall
   return n<8?'жменя':n<21?'купа':n<41?'копиця':'хмара';
 }catch(e){return'мережка'}}; // the sky is not there yet
-Object.defineProperty(T,'tag',{get:()=>`.Oukraina — ${word()} чуток зі звуком`});
+/* and it shuffles: many patterns around "чуток", a new one each time */
+const any=l=>{const a=l.split('|');return a[Math.random()*a.length|0]};
+const PATTERNS=[
+  ()=>`${Math.random()<.4?word():any('мережка|намисто|зорепад|клубок|ярмарок|сад|прибій|віночок|туман|купа|гора')} чуток ${any('зі звуком|з відлунням|на воді|без кінця|із присвистом|після дощу|пошепки|навиворіт|з корицею')}`,
+  ()=>'чуток чуток',
+  ()=>`чуток, що ${any('проріс|заблукав|не спить|перечув|повернувся|став піснею')}`,
+  ()=>`${any('кіт|вітер|трамвай|дощ|їжак')} чув, а ${any('бабця|ворона|річка|тітка|луна')} чула`,
+  ()=>`між ${any('Подолом|котом|Дніпром|чаєм')} і ${any('місяцем|снігом|світанком|сусідами')} чуток`];
+let dealt=0; // every other time the first pattern, so the skeleton stays recognisable
+Object.defineProperty(T,'tag',{get:()=>`.Oukraina — ${PATTERNS[dealt++%2?1+(Math.random()*(PATTERNS.length-1)|0):0]()}`});
 let PB='https://oukraina-pb.fly.dev'; // the first node
 let G=[],sel=[],mark=null,hue=45,veil=false,snd=true,drag=null,d0={x:0,y:0},moved=false,p0={x:0,y:0},M=new Map(),D=new Map(),armed=false,HS=new Set();
 try{G=JSON.parse(localStorage.getItem(K)||'[]').filter(g=>!(g.source==='agent'&&g.id.length<15))}catch(e){}
@@ -247,6 +257,7 @@ WHY.forEach((t,i)=>{const e=document.createElement(i?'p':'h2');e.textContent=t;c
 const about=on=>{card.hidden=!on;$('#why').setAttribute('aria-expanded',String(on))};
 $('#why').onclick=()=>about(card.hidden);card.onclick=()=>about(false);
 addEventListener('keydown',e=>{if(e.key==='Escape')about(false)});
+$('#skin').onclick=()=>{feelShakes();reskin()};
 $('#vl').onclick=e=>{veil=!veil;e.target.classList.toggle('on',veil);announce(veil?'0.Oo veil on':'raw text unveiled');ui()};
 
 /* ---------- backend (PocketBase): REST + realtime ---------- */
@@ -680,6 +691,36 @@ function dig(i){const q=F9[i];if(over||q.open||q.flag)return;
   if(!left){over=true;rest(45);face('★')}}
 msb.onclick=fresh;
 $('#pl').onclick=e=>{const m=$('#ms');m.hidden=!m.hidden;e.target.classList.toggle('on',!m.hidden);e.target.setAttribute('aria-pressed',!m.hidden);if(!m.hidden){ac();if(!F9.length)fresh()}};
+/* ---------- views: one model, many skins. Shake (or ◐) changes it, on this device only ----------
+   A view gets the model and only paints. Stars stay where S says, so taps keep working in every view.
+   To add one: VIEWS.name={label,draw({P,S,t,age,text})}. age: 0 fresh … 1 gone. */
+const VIEWS={
+  sky:{label:'небо'}, // the hills, painted by frame() itself
+  water:{label:'вода',draw({P,S,t,age,text}){P.forEach((g,n)=>{const q=S.get(g.id),a=age(g),on=sel.includes(g.id);
+      for(let k=0;k<3;k++){const u=(t*(.45-a*.3)+k/3+n*.137)%1;c.strokeStyle=`hsla(${g.hue},80%,72%,${(1-u)*(1-a)*.55})`;c.lineWidth=1.2;c.beginPath();c.ellipse(q.x,q.y,6+u*46,(6+u*46)*.55,0,0,7);c.stroke()}
+      c.fillStyle=`hsla(${g.hue},85%,75%,${1-a*.7})`;c.beginPath();c.arc(q.x,q.y,on?6:3,0,7);c.fill();
+      if(on||a<.15){c.fillStyle='#E8EEF9';c.fillText(text(g),q.x,q.y+24)}})}},
+  swarm:{label:'рій',draw({P,S,t,age,text}){P.forEach((g,n)=>{const q=S.get(g.id),a=age(g),on=sel.includes(g.id),
+        x=q.x+Math.sin(t*1.3+n*2.1)*4,y=q.y+Math.cos(t*1.7+n)*4,beat=.5+.5*Math.sin(t*(4-a*3)+n*1.9),r=(on?9:4)+beat*3;
+      c.fillStyle=`hsla(${g.hue},100%,68%,${(1-a)*.16})`;c.beginPath();c.arc(x,y,r*3,0,7);c.fill();
+      c.fillStyle=`hsla(${g.hue},100%,78%,${(1-a*.75)*(.55+beat*.45)})`;c.beginPath();c.arc(x,y,r*.7,0,7);c.fill();
+      if(on)g.links.forEach(i=>{const b=S.get(i);if(!b)return;c.strokeStyle='rgba(255,213,0,.6)';c.beginPath();c.moveTo(x,y);c.lineTo(b.x,b.y);c.stroke()});
+      if(on||a<.15){c.fillStyle='#E8EEF9';c.fillText(text(g),x,y+22)}})}}
+};
+let view='sky',splash=-1e9;try{const v=localStorage.getItem('oukraina_view');if(VIEWS[v])view=v}catch(e){}
+function reskin(){const k=Object.keys(VIEWS);view=k[(k.indexOf(view)+1)%k.length];splash=performance.now();
+  try{localStorage.setItem('oukraina_view',view)}catch(e){}
+  navigator.vibrate?.([30,40,70]);announce('◐ '+VIEWS[view].label)}
+/* the change is seen: a gold wave crosses the screen */
+function wave(now){const u=(now-splash)/800;if(u<0||u>1)return;c.strokeStyle=`rgba(255,213,0,${1-u})`;c.lineWidth=18*(1-u)+1;c.beginPath();c.arc(w/2,h/2,u*Math.hypot(w,h)/1.6,0,7);c.stroke()}
+/* shake: two hard jolts close together */
+let jolt=0,last=null,rested=0,listening=false;
+function onShake(e){const a=e.accelerationIncludingGravity;if(!a||a.x===null)return;const now=Date.now();
+  if(last&&Math.hypot(a.x-last.x,a.y-last.y,a.z-last.z)>22){if(now-jolt<500&&now-rested>1500){rested=now;reskin()}jolt=now}last={x:a.x,y:a.y,z:a.z}}
+function feelShakes(){if(listening||!window.DeviceMotionEvent)return;const go=()=>{listening=true;addEventListener('devicemotion',onShake)};
+  if(DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().then(r=>r==='granted'&&go()).catch(()=>{});else go()} // iPhone asks, and only after a touch
+if(window.DeviceMotionEvent&&!DeviceMotionEvent.requestPermission)feelShakes(); // Android listens at once
+
 function frame(now){
   U=w<700?1.05:1;const t=now/1e3,P=pool(),f=F();M=new Map(G.map(g=>[g.id,g]));D=new Map();
   P.forEach(g=>{D.set(g.id,(D.get(g.id)||0)+g.links.length);g.links.forEach(i=>M.has(i)&&D.set(i,(D.get(i)||0)+1))});
@@ -688,8 +729,11 @@ function frame(now){
   /* sky: a quiet piece of cosmos */
   dust.forEach((s,i)=>{const x=s.x*w,y=s.y*h,a=.12+.08*Math.sin(t*s.s+s.p);
     c.fillStyle=c.strokeStyle=`rgba(255,250,235,${a.toFixed(3)})`;c.beginPath();c.arc(x,y,s.r*.6,0,7);c.fill()});
-  land(now);landmarks();hills(now,P);ridges();
   const S=new Map(P.map(g=>[g.id,toS(at(g))]));
+  if(view!=='sky'){c.save();c.font='13px system-ui,sans-serif';c.textAlign='center';
+    VIEWS[view].draw({P,S,t,age:g=>Math.max(0,Math.min(1,(Date.now()-g.ts)/W)),text:g=>{const x=[...(veil?enc(g.text):g.text)];return x.length>12?x.slice(0,11).join('')+'…':x.join('')}});
+    c.restore();wave(now);requestAnimationFrame(frame);return}
+  land(now);landmarks();hills(now,P);ridges();
   P.forEach(g=>{const y=cyph(g);if(!y)return;const p=S.get(g.id),R=y.r*Math.min(f.hx,f.hy),on=sel.includes(g.id),ag=(Date.now()-g.ts)/W;
     c.save();c.translate(p.x,p.y);c.globalAlpha=(ag<.7?1:1-(ag-.7)/.3*.65)*(on?.9:.5);c.strokeStyle=`hsl(${g.hue},85%,68%)`;c.lineWidth=1.1;c.beginPath();
     if(y.k==='poly'){for(let i=0;i<=y.n;i++){const q=t*.06+i/y.n*6.2832;i?c.lineTo(Math.cos(q)*R,Math.sin(q)*R):c.moveTo(Math.cos(q)*R,Math.sin(q)*R)}}
@@ -718,6 +762,7 @@ function frame(now){
   c.globalAlpha=1;
   names();
   if(mark){const m=toS(mark);c.save();c.setLineDash([3,3]);c.strokeStyle=`hsla(${hue},92%,68%,.85)`;c.beginPath();c.arc(m.x,m.y,14,0,7);c.stroke();c.restore()}
+  wave(now);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
