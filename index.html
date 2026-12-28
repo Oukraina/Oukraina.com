@@ -492,11 +492,7 @@ function house(){
     const [r,...iv]=WALK[(n/2|0)%WALK.length],low=36+r-(r>7?12:0),chord=[0,...iv].map(x=>55+((r+x-55)%12+12)%12);
     sweep.frequency.setValueAtTime(sc===4?600+(n%8)*450:sc===0?900+(n%8)*300:4200,t);
     /* the field's own tunes (♪ gossips) join the mix, oldest first, one per eight bars, moved into our key */
-    if(sc&&n%8===0){const Q=pool().filter(g=>TUNE.test(g.text));
-      if(Q.length){const g=Q[((n/8|0)-1)%Q.length],N=abc(g.text).out.filter(e=>e.n!==undefined&&e.at<64),KEY=[7,9,10,0,2,3,5];
-        const fit=k=>N.filter(e=>KEY.includes(((e.n+k)%12+12)%12)).length,up=[0,1,-1,2,-2,3,-3,4,-4,5,-5,6].reduce((a,k)=>fit(k)>fit(a)?k:a,0);
-        N.forEach(e=>keys(sweep,e.n+up,t+e.at*beat/2,e.d*beat/2*.92,.07));
-        setTimeout(()=>{if(bed===out)g._b=performance.now()},(t-mus.currentTime)*1000)}}
+    if(sc&&n%8===0)converse(sweep,t,beat/2,[7,9,10,0,2,3,5],.07,(n/8|0)-1);
     for(let b=0;b<4;b++){const at=t+b*beat;
       if(drums&&!(last&&b===3)){kick(at);pump.gain.setValueAtTime(.35,at);pump.gain.linearRampToValueAtTime(1,at+beat*.7)}else pump.gain.setValueAtTime(1,at);
       hit(at+beat/2,'highpass',8000,sc===4?.04:.11,.07);
@@ -519,13 +515,30 @@ const PAT=[
  {name:'кав’ярня',bpm:126,n:16,ch:[[2,...m7],[7,...D7],[0,...M7],[0,...M7]],k:[0,6,8,14],h:[0,2,4,6,8,10,12,14],s:[3,10],c:[0,3,6,10,13],b:[0,6,8,14]},
  {name:'ніч',bpm:50,n:16,ch:[[9,...m7],[5,...M7],[0,...M7],[7,0,5,7,10]],pad:1,arp:[0,2,1,3],every:4,b:[0]},
  {name:'стадіон',bpm:100,n:16,ch:[[9,0,7,12],[5,0,7,12],[0,0,7,12],[7,0,7,12]],k:[0,3,8,11],s:[4,12],c:[0,8,10],b:[0,3,8,11],crowd:4},
+ {name:'небо',sky:1},
  {name:'Карпати',bpm:132,n:12,ch:[[2,0,7,12,15],[2,0,7,12,15],[0,0,7,12,16],[2,0,7,12,15]],pad:1,k:[0,6],h:[3,9],arp:[0,2,3,2,1,2],b:[0,6]}];
 const tunes=()=>pool().filter(g=>TUNE.test(g.text));
 const wink=(out,g,T)=>setTimeout(()=>{if(bed===out)g._b=performance.now()},(T-mus.currentTime)*1000);
-/* a gossiped tune joins: eighths follow the pattern's tempo, pitch moves into the chords' key */
-function join(out,g,T,unit,key,vol){const N=abc(g.text).out.filter(e=>e.n!==undefined&&e.at<64);
-  const fit=k=>N.filter(e=>key.includes((e.n+k+120)%12)).length,up=[0,1,-1,2,-2,3,-3,4,-4,5,-5,6].reduce((a,k)=>fit(k)>fit(a)?k:a,0);
-  N.forEach(e=>keys(out,e.n+up,T+e.at*unit,e.d*unit*.92,vol));wink(out,g,T)}
+/* a talk: a ♪ gossip, then the ♪ gossips linked to it, then the ones linked to those */
+function talks(){const Q=tunes(),ids=new Set(Q.map(g=>g.id)),seen=new Set(),out=[];
+  [...Q.filter(g=>!g.links.some(id=>ids.has(id))),...Q].forEach(root=>{if(seen.has(root.id))return;const t=[root];seen.add(root.id);
+    for(let i=0;i<t.length;i++)Q.forEach(k=>{if(!seen.has(k.id)&&k.links.includes(t[i].id)){seen.add(k.id);t.push(k)}});out.push(t)});
+  return out}
+/* the talk laid end to end in whole bars, counted in eighths */
+function phrase(talk){let L=0;const N=[];talk.forEach(g=>{const a=abc(g.text);a.out.filter(e=>e.n!==undefined).forEach((e,i)=>N.push({n:e.n,d:e.d,at:L+e.at,g:i?null:g}));L+=Math.max(1,Math.ceil(a.beats/8))*8});return{N,L}}
+/* eight bars of a talk join: eighths follow the pattern's tempo, the whole talk moves into the chords' key */
+function join(out,{N,L},T,unit,key,vol,from=0,loop=false){if(!N.length)return;
+  const fit=k=>N.filter(e=>key.includes((e.n+k+120)%12)).length,up=[0,1,-1,2,-2,3,-3,4,-4,5,-5,6].reduce((a,k)=>fit(k)>fit(a)?k:a,0),per=loop?L:1e9;
+  for(let base=Math.floor(from/per)*per;base<from+64;base+=per)N.forEach(e=>{const u=base+e.at-from;if(u<0||u>=64)return;
+    keys(out,snap(e.n+up,key),T+u*unit,e.d*unit*.92,vol);if(e.g)wink(bed,e.g,T+u*unit)})}
+/* one talk at a time, taking turns; a long one carries on where it stopped */
+function converse(out,T,unit,key,vol,turn){const Q=talks();if(!Q.length)return;const p=phrase(Q[turn%Q.length]);
+  join(out,p,T,unit,key,vol,p.L>64?(Math.floor(turn/Q.length)*64)%(Math.ceil(p.L/64)*64):0)}
+/* ensemble: one voice per height (bass, voice, answer, sparkle), all from the same downbeat; the height of a talk is its first gossip's */
+function ensemble(out,T,unit,key,turn){const R=[[],[],[],[]];
+  talks().forEach(t=>{const N=abc(t[0].text).out.filter(e=>e.n!==undefined);if(!N.length)return;
+    const h=N.reduce((v,e)=>v+e.n,0)/N.length;R[h<62?0:h<72?1:h<77?2:3].push(t)});
+  R.forEach(r=>{if(r.length)join(out,phrase(r[turn%r.length]),T,unit,key,.06,Math.floor(turn/r.length)*64,true)})}
 function open9(){mus=mus||new (window.AudioContext||window.webkitAudioContext)();mus.resume();bed=room(.8);$('#amb').classList.add('on');return bed}
 function groove(p){
   const out=open9(),beat=60/p.bpm,six=beat/4,len=six*p.n,key=p.ch.flatMap(([r,...iv])=>iv.map(x=>(r+x)%12));let n=0,T=mus.currentTime+.1,turn=0;
@@ -541,20 +554,51 @@ function groove(p){
     (p.c||[]).forEach(x=>ch.forEach(m=>keys(out,m,at(x),six*2.5,.04)));
     if(p.pad)ch.forEach(m=>pad(out,m,T,len,.02));
     if(p.arp)for(let x=0,i=0;x<p.n;x+=p.every||1,i++){const q=p.arp[i%p.arp.length];keys(out,60+r+iv[q%iv.length]+12*(q/iv.length|0),at(x),six*(p.every||1)*1.6,.05)}
-    if(n%8===0){const Q=tunes();for(let i=0;i<Math.min(Q.length,p.crowd||1);i++)join(out,Q[(turn++)%Q.length],T+i*len*(p.crowd?.5:1),beat/2,key,.07)}
+    if(n%8===0){if(p.crowd)ensemble(out,T,beat/2,key,turn++);else converse(out,T,beat/2,key,.07,turn++)}
     n++;T+=len;bedT=setTimeout(bar,(T-mus.currentTime-1.5)*1000)};
   bar()}
 /* «тут»: no pattern at all, every tune of this place in its own key and tempo, one after another */
 function here(){
   const out=open9();let i=0;
-  const next=()=>{if(bed!==out)return;const Q=tunes();if(!Q.length){announce('шепни ♪, тут ще тихо');bedT=setTimeout(next,4000);return}
+  const next=()=>{if(bed!==out)return;const Q=talks().flat();if(!Q.length){announce('шепни ♪, тут ще тихо');bedT=setTimeout(next,4000);return}
     const g=Q[i++%Q.length],{out:N,beats,sec}=abc(g.text),T=mus.currentTime+.1;
     N.filter(e=>e.n!==undefined).forEach(e=>keys(out,e.n,T+e.at*sec,e.d*sec*.92,.13));wink(out,g,T);
     bedT=setTimeout(next,Math.max(1,beats*sec+.4)*1000)};
   next()}
+/* ---------- «небо»: the sky is one shared state, every gossip a voice in one scale (after Gemini's skySynth sketch) ---------- */
+const snap=(m,key)=>m+([0,-1,1,-2,2,-3,3].find(d=>key.includes((m+d+120)%12))||0);
+const seedOf=str=>{let v=2166136261;for(const c of str)v=Math.imul(v^c.charCodeAt(0),16777619);return v>>>0};
+function skyPlay(){
+  const out=open9(),step9=.375;let n=0,T=mus.currentTime+.1;
+  const echo=mus.createDelay(2),fb=mus.createGain(),dk=mus.createBiquadFilter();
+  echo.delayTime.value=step9*1.5;fb.gain.value=.4;dk.type='lowpass';dk.frequency.value=1400;echo.connect(dk);dk.connect(fb);fb.connect(echo);dk.connect(out);
+  const voice=(m,at,dur,vol,rise,cut,type,pan)=>{const o=mus.createOscillator(),f=mus.createBiquadFilter(),v=mus.createGain(),p=mus.createStereoPanner();
+    o.type=type;o.frequency.value=hz(m);f.type='lowpass';f.frequency.value=cut;p.pan.value=pan;
+    v.gain.setValueAtTime(.0001,at);v.gain.exponentialRampToValueAtTime(vol,at+rise);v.gain.exponentialRampToValueAtTime(.0001,at+dur);
+    o.connect(f);f.connect(v);v.connect(p);p.connect(out);p.connect(echo);o.start(at);o.stop(at+dur+.05)};
+  const tick=()=>{if(bed!==out)return;T=Math.max(T,mus.currentTime+.05);
+    /* the whole sky moves a fifth every 24 s: four of five notes stay, one changes */
+    const root=(2+7*(n/64|0))%12,key=[0,3,5,7,10].map(x=>(root+x)%12),low=38+(root+10)%12;
+    if(n%32===0)[0,7].forEach(x=>voice(low+x,T,13,.05,3,500,'triangle',0));
+    const P=pool().slice(-8);
+    P.forEach(g=>{const seed=seedOf(String(g.id||g.text)),
+        links=live(g),
+        every=links>=3?8:links?4:6,k=n+seed%every;
+      if(k%every)return;
+      /* a ♪ gossip keeps its own melody, one note a turn; others get three notes from their name */
+      const own=TUNE.test(g.text)?abc(g.text).out.filter(e=>e.n!==undefined):[],turn=k/every|0;
+      if(!own.length&&(seed+turn)%3===0)return;
+      const base=own.length?own[turn%own.length].n:62+[0,3,5,7,10][(seed>>>(turn%3*4))%5];
+      const m=snap(links>=3?48+base%12:links||own.length?60+base%12:74+base%12,key),pan=(seed%140)/100-.7,v=.2/Math.sqrt(P.length);
+      if(links>=3)voice(m,T,3.2,v,.8,420,'triangle',pan);
+      else if(links||own.length)voice(m,T,1.4,v,.04,1200,'sine',pan);
+      else voice(m,T,1.9,v*.6,.02,2200,'sine',pan);
+      setTimeout(()=>{if(bed===out)g._b=performance.now()},(T-mus.currentTime)*1000)});
+    n++;T+=step9;bedT=setTimeout(tick,(T-mus.currentTime-.15)*1000)};
+  tick()}
 function startBed(){
   const i=mode==='auto'?cur%PAT.length:mode;
-  if(mode==='here')here();else if(i===0)house();else groove(PAT[i]);
+  if(mode==='here')here();else if(i===0)house();else if(PAT[i].sky)skyPlay();else groove(PAT[i]);
   if(mode==='auto')turnT=setTimeout(()=>{cur++;stopBed();startBed()},64000);
   if(amp)bed.gain.setTargetAtTime(0,mus.currentTime,.05); // a chosen tune keeps the floor
   const bar=$('#mx');bar.hidden=false;
