@@ -588,15 +588,15 @@ function band(){
       [[-19,-.9],[-9,-.45],[0,0],[9,.45],[19,.9]].forEach(([cent,pan])=>{const p=mus.createStereoPanner();p.pan.value=pan;p.connect(f);osc('sawtooth',hz(m),at,d,p,cent)});
       osc('square',hz(m-12),at,d,env(at,v*.18,d,f))}}}
 /* sixteenths, scheduled only a moment ahead, so a star placed now is heard now */
-function steps(bpm,step,swing=0,has=()=>true){
+function steps(bpm,step,swing=0){
   /* a lens keeps its own bass only while no bass tune is around; accent always sounds */
   const B=band(),sub=B.sub;let n=0,T=mus.currentTime+.1,R=null;B.accent=sub;B.air=B.pad;B.sub=(...a)=>{if(!R)sub(...a)};
   const pad=B.pad;let P=null;B.pad=(...a)=>{if(!P)pad(...a)};
   const later=(at,fn)=>setTimeout(()=>{if(bed===B.out)fn()},Math.max(0,(at-mus.currentTime)*1000));
   const tick=()=>{if(bed!==B.out)return;if(T<mus.currentTime)T=mus.currentTime+.05;
     while(T<mus.currentTime+.2){const six=15/(typeof bpm==='function'?bpm():bpm);R=bassTune();P=padTune();B.padded=!!P;B.note=null;
-      if(P&&has(4)){const pos=(n%P.len)/2,g=P.g;P.N.filter(e=>e.at>=pos&&e.at<pos+.5).forEach(e=>{const at=T+(e.at-pos)*2*six;pad(at,e.n,e.d*2*six,.028);later(at,()=>g._b=performance.now())})}
-      if(R&&has(2)){const pos=(n%R.len)/2;B.note=R.N.filter(e=>e.at<=pos).pop()?.n;
+      if(P){const pos=(n%P.len)/2,g=P.g;P.N.filter(e=>e.at>=pos&&e.at<pos+.5).forEach(e=>{const at=T+(e.at-pos)*2*six;pad(at,e.n,e.d*2*six,.028);later(at,()=>g._b=performance.now())})}
+      if(R){const pos=(n%R.len)/2;B.note=R.N.filter(e=>e.at<=pos).pop()?.n;
         R.N.filter(e=>e.at>=pos&&e.at<pos+.5).forEach(e=>{const at=T+(e.at-pos)*2*six,g=R.g;sub(at,e.n,e.d*2*six*.92,.32);later(at,()=>g._b=performance.now())})}
       step(B,n%16,n/16|0,T+(n%2?swing*six:0),six,later);n++;T+=six}
     bedT=setTimeout(tick,50)};
@@ -686,7 +686,7 @@ function startBed(){
     b.onclick=()=>{if(mode===k)return;const same=mode==='auto'&&k===i;mode=cur=k;if(same)return clearTimeout(turnT);stopBed();startBed()};return b}),...lenses(),prismButton())}
 /* ---------- призма: one white beat goes in and fans out; where a star sits in the light is its voice.
    Red is bass, yellow drums, blue voice, with no borders between. Turn it with a finger. ---------- */
-let TURN=0,PACE=116,PHASE=0,WAVED=0,Q=null; // Q: where the second prism sits, in 0..1 of the screen
+let TURN=0,PACE=118,PHASE=0,WAVED=0,Q=null; // Q: where the second prism sits, in 0..1 of the screen
 const prismButton=()=>{const b=document.createElement('button');b.type='button';b.textContent='△';b.setAttribute('aria-label','Призма');b.className=mode==='prism'?'on':'';
   b.onclick=()=>{mode=mode==='prism'?'auto':'prism';stopBed();startBed()};return b};
 /* the second prism works only while the first one's light reaches it */
@@ -702,36 +702,60 @@ function placeSecond(){const el=$('#prism2');if(!Q){const d=Math.min(w,h)*.3;Q={
 const SPREAD=1.7,PX=()=>w/2,PY=()=>h*.55,tint=u=>u<.5?u*110:55+(u-.5)*350;
 /* 0..1 across the fan, anything else is in the dark */
 const inLight=s=>{const a=Math.atan2(s.y*h-PY(),s.x*w-PX())-TURN;return Math.atan2(Math.sin(a),Math.cos(a))/SPREAD+.5};
-/* seven ingredients of music, one per mark, each laid over the ones before:
-   silence, pulse, bass, rhythm, harmony, melody, voice. The spectrum stays: red bass, yellow drums, blue melody.
-   A star plays its colour once that ingredient has arrived; until then it only breathes */
+/* seven speeds of light, seven ways to play the same field. The spectrum stays: red bass, yellow drums, blue voice.
+   k: B band, x step, bar, T time, six, later, root and chord of the bar, F stars in the light, hit(star) flares it,
+   low(star) and high(star) are its notes */
 const ZONES=[
- {bpm:72,say:'тиша. Слухай, хто озветься'},
- {bpm:80,say:'+ пульс. Серце завелось'},
- {bpm:88,say:'+ бас. Є на що спертись'},
- {bpm:96,say:'+ ритм. Плечі вже пішли'},
- {bpm:106,say:'+ лад. Тепер це про щось'},
- {bpm:116,say:'+ мелодія. Небо співає'},
- {bpm:126,say:''}];
+ {bpm:62,say:'штиль. Навіть фотони видихають',play(k){const{B,x,bar,T,six,F}=k; // no drums: one star breathes at a time
+   if(x===0&&bar%2===0){B.sub(T,k.root,six*30,.15);k.chord.forEach(m=>B.pad(T,m,six*32,.035))}
+   if(x%8===0&&F.length){const f=F[(bar*2+x/8)%F.length];B.air(T,k.high(f.s)+12,six*12,.05*(.3+f.voice));
+     if(f.drum>.1)B.hiss(T,'bandpass',900+f.s.y*3000,.05*f.drum,six*8,6);if(f.bass>.1)B.accent(T,k.low(f.s),six*10,.2*f.bass);k.hit(f.s)}}},
+ {bpm:76,say:'обійми. Час на повільний танець',play(k){const{B,x,T,six,F}=k; // a duet: a star sings, its linked one answers
+   if(x===0||x===10)B.kick(T,.2);if(x===8)B.clap(T,.07);if(x%4===2)B.hiss(T,'highpass',9000,.012,.05);
+   if(x===0)k.chord.forEach(m=>B.pad(T,m,six*17,.04));
+   F.filter(f=>f.due===x).forEach(f=>{if(f.bass>.08)B.accent(T,k.low(f.s),six*7,.26*f.bass);if(f.drum>.08)B.hiss(T,'bandpass',2500,.08*f.drum,.2);
+     if(f.voice>.08){B.air(T,k.high(f.s),six*7,.08*f.voice);const mate=F.find(o=>o!==f&&(o.s.g.links.includes(f.s.g.id)||f.s.g.links.includes(o.s.g.id)));
+       if(mate){B.air(T+six*4,k.high(f.s)+3,six*6,.05);k.hit(mate.s,T+six*4)}}k.hit(f.s)})}},
+ {bpm:90,say:'реґі: світло на чилі, луна за ним',play(k){const{B,x,T,six,F}=k; // one drop, off-beat skank, stars echo like dub
+   if(x===8){B.kick(T,.4);B.clap(T,.1)}if(x%2===0)B.hiss(T,'highpass',8000,x%4?.03:.012,.04);
+   if(x%4===2)k.chord.forEach(m=>B.soft(T,m,six*.8,.022));
+   if(x===0||x===6||x===11)B.sub(T,k.root+(x===6?7:0),six*4,.26);
+   F.filter(f=>(f.due%4)*4+2===x).forEach(f=>{if(f.bass>.08)B.accent(T,k.low(f.s),six*3,.24*f.bass);if(f.drum>.08)B.clap(T,.09*f.drum);
+     if(f.voice>.08)[0,1,2].forEach(n=>B.soft(T+n*six*3,k.high(f.s),six*1.5,.075*f.voice*.55**n));k.hit(f.s)})}},
+ {bpm:102,say:'латина: ліві кличуть, праві відповідають',play(k){const{B,x,bar,T,six,F}=k; // call and response across the spectrum
+   if(x%4===0)B.kick(T,.24);if([3,6,11,14].includes(x))B.clap(T,.09);B.hiss(T,'highpass',9000,x%4===2?.035:.012,.03);
+   if([0,3,6,10,12].includes(x))B.bell(T,74,.035);if(x===0||x===6||x===12)B.sub(T,k.root+(x===12?7:0),six*3,.24);
+   F.filter(f=>f.due===x&&(f.u<.5)===(bar%2===0)).forEach(f=>{const n=k.high(f.s);[0,3].forEach(d=>{B.soft(T+d*six,n+(d?2:0),six*1.6,.065*(.35+f.voice));if(f.drum>.2)B.bell(T+d*six,n,.04*f.drum)});
+     if(f.bass>.08)B.accent(T,k.low(f.s),six*3,.25*f.bass);k.hit(f.s)})}},
+ {bpm:118,say:'космос. Зірки самі пишуть арпеджіо',play(k){const{B,x,T,six,F}=k; // the home groove: the field is the arpeggio, low stars to high
+   if(x%4===0)B.kick(T,.32);if(x===4||x===12)B.clap(T,.1);if(x%4===2)B.hiss(T,'highpass',7500,.06,.14);
+   if(x%2===0)B.sub(T,k.root+(x%4?12:0),six*1.6,.2);if(x===0)k.chord.forEach(m=>B.pad(T,m,six*16,.025));
+   const up=[...F].sort((a,b)=>b.s.y-a.s.y);if(up.length){const f=up[x%up.length];B.soft(T,k.high(f.s)+(x>7?12:0),six*.9,.03+.035*f.voice);
+     if(f.bass>.3&&x%4===0)B.accent(T,k.low(f.s),six*2,.2*f.bass);if(f.drum>.3&&x%2)B.hiss(T,'highpass',9500,.04*f.drum,.02);k.hit(f.s)}}},
+ {bpm:138,say:'рейв. Ейнштейн напрягся',play(k){const{B,x,bar,T,six,F}=k; // every eighth bar builds up, then drops
+   const build=bar%8===7;
+   if(!build&&x%4===0)B.kick(T,.42);if(build&&(x%2===0||x>11))B.clap(T,.04+x*.008);if(!build&&(x===4||x===12))B.clap(T,.13);
+   B.hiss(T,'highpass',9000,x%4===2?.05:.018,.03);if(!build&&x%4===2)B.sub(T,k.root,six*1.6,.28);
+   F.filter(f=>f.due===x).forEach(f=>{const n=k.high(f.s);if(f.voice>.08)[0,7,12].forEach(i=>B.soft(T,n+i,six*2,.04*f.voice));
+     if(f.bass>.08)B.accent(T,k.low(f.s),six*3,.3*f.bass,k.low(f.s)+12);if(f.drum>.08)B.clap(T,.11*f.drum);k.hit(f.s)})}},
+ {bpm:170,say:'',play(k){const{B,x,bar,T,six,F}=k; // c: broken beat, a long low floor, stars are sparks
+   if(x===0||x===10)B.kick(T,.38);if(x===4||x===12)B.clap(T,.15);if(x===7||x===15)B.clap(T,.04);if(x%2===0)B.hiss(T,'highpass',9500,x%4?.05:.022,.03);
+   if(x===0&&bar%2===0){B.sub(T,k.root,six*24,.24);k.chord.forEach(m=>B.pad(T,m+12,six*30,.022))}
+   F.filter(f=>f.due===x||(f.due+3)%16===x).forEach(f=>{B.bell(T,k.high(f.s)+12,.045*(.4+f.voice));if(f.bass>.3&&f.due===x)B.accent(T,k.low(f.s),six*2,.22*f.bass);
+     if(f.drum>.3)B.hiss(T,'bandpass',1800,.07*f.drum,.05);k.hit(f.s)})}}];
 const zone=()=>ZONES.findIndex(z=>z.bpm===PACE);
 function prism(){steps(()=>PACE,(B,x,bar,T,six,later)=>{
-  const[root,...chord]=ROLL[bar%4],far=Math.hypot(w,h)*.55,n=zone(),
-    low=s=>B.note||pick([38,41,43,45,48,50],s.y),high=s=>pick([62,65,67,69,72,74],s.y),
-    voice=n===6,room=voice&&bar%2===1; // at the seventh the synth steps back every other bar: that room is yours
-  if(n>=1){if(x%4===0)B.kick(T,x%8?.2:.3);if(x%4===2)B.hiss(T,'highpass',9000,.025,.04)}
-  if(n>=2){if(x===0||x===10)B.sub(T,root,six*(x?5:8),.26);if(n>=5&&x===14)B.sub(T,root+7,six*2,.2)}
-  if(n>=3){if(x===4||x===12)B.clap(T,.11);if(x%2)B.hiss(T,'highpass',9500,x%4===3?.035:.012,.025)}
-  if(n>=4&&x===0)chord.forEach(m=>B.pad(T,m,six*17,voice?.025:.035));
-  field().forEach((s,i)=>{const along=onWhite(s),u=along?.5:inLight(s);if(!along&&(u<0||u>1))return;
-    if(((along||Math.hypot(s.x*w-PX(),s.y*h-PY()))/far*16|0)%16!==x)return;
-    const bass=along?1:1-u*2,drum=along?1:1-Math.abs(u*2-1),tune=along?1:u*2-1;let played=false;
-    if(bass>.08&&n>=2){B.accent(T,low(s),six*4,.26*bass);played=true}
-    if(drum>.08&&n>=3){if(s.y>.5)B.kick(T,.3*drum);else B.clap(T,.12*drum);played=true}
-    if(tune>.08&&n>=5&&!room){B.soft(T,high(s),six*3,(voice?.05:.08)*tune);if(!voice&&i%2)B.soft(T+six*3,high(s)+(high(s)%12===2?3:5),six*2,.035*tune);played=true}
-    /* nothing of its own yet: a breath, one star at a time */
-    if(!played&&!room&&(n>0||(bar+i)%3===0))B.air(T,high(s),six*(n?6:12),n?.022:.045);
-    later(T,()=>flare(s,along?'gem':'ring'))})},.1,k=>zone()>=k);
-  $('#prism').hidden=$('#pace').hidden=$('#beam').hidden=false;placeSecond();hint('сім відміток на хвилі: з чого росте музика')}
+  const[root,...chord]=ROLL[bar%4],far=Math.hypot(w,h)*.55;
+  const k={B,x,bar,T,six,later,root,chord,F:[],
+    low:s=>B.note||pick([38,41,43,45,48,50],s.y),high:s=>pick([62,65,67,69,72,74],s.y),
+    hit:(s,at=T)=>later(at,()=>flare(s))};
+  field().forEach(s=>{const along=onWhite(s);
+    /* white is every voice at once, at any speed */
+    if(along){if((along/far*16|0)%16===x){B.accent(T,k.low(s),six*4,.22);B.clap(T,.07);B.soft(T,k.high(s),six*4,.07);later(T,()=>flare(s,'gem'))}return}
+    const u=inLight(s);if(u<0||u>1)return;
+    k.F.push({s,u,due:(Math.hypot(s.x*w-PX(),s.y*h-PY())/far*16|0)%16,bass:Math.max(0,1-u*2),drum:1-Math.abs(u*2-1),voice:Math.max(0,u*2-1)})});
+  ZONES[zone()].play(k)},.12);
+  $('#prism').hidden=$('#pace').hidden=$('#beam').hidden=false;placeSecond();hint('тягни по білій хвилі: сім швидкостей світла')}
 /* the seven marks sit on the wave: the slowest farthest from the prism, c closest */
 const notch=i=>86+(6-i)*Math.max(16,Math.min(44,(w/2-104)/6));
 function spectrum(){
@@ -739,10 +763,10 @@ function spectrum(){
   const white=c.createLinearGradient(-R*.6,0,0,0);white.addColorStop(0,'rgba(255,255,255,0)');white.addColorStop(1,'rgba(255,255,255,.85)');
   /* light is a wave too: one calm swell on the way in, rolling as fast as the slider says */
   const t=performance.now();PHASE+=Math.min(50,t-WAVED)*PACE/24000;WAVED=t;
-  c.strokeStyle=white;c.lineWidth=3;c.beginPath();for(let X=-R*.6;X<=-14;X+=4){const calm=Math.min(1,(-14-X)/60);c.lineTo(X,Math.sin(X/(7+(126-PACE)*.6)-PHASE)*7*calm)}c.stroke();
+  c.strokeStyle=white;c.lineWidth=3;c.beginPath();for(let X=-R*.6;X<=-14;X+=4){const calm=Math.min(1,(-14-X)/60);c.lineTo(X,Math.sin(X/(7+(170-PACE)*.28)-PHASE)*7*calm)}c.stroke();
   /* seven marks riding the wave, one colour each; the chosen one glows */
   ZONES.forEach((z,i)=>{const X=-notch(i),on=z.bpm===PACE;c.fillStyle=`hsl(${i*45},100%,${on?68:60}%)`;c.shadowColor=c.fillStyle;c.shadowBlur=on?14:0;
-    c.beginPath();c.arc(X,Math.sin(X/(7+(126-PACE)*.6)-PHASE)*7*Math.min(1,(-14-X)/60),on?7:3.5,0,7);c.fill()});c.shadowBlur=0;
+    c.beginPath();c.arc(X,Math.sin(X/(7+(170-PACE)*.28)-PHASE)*7*Math.min(1,(-14-X)/60),on?7:3.5,0,7);c.fill()});c.shadowBlur=0;
   const el=$('#beam');el.style.left=PX()+80+'px';el.style.top=PY()+'px';el.style.width=Math.max(w,h)*.6+'px';el.style.transform=`rotate(${TURN+Math.PI}rad)`;
   for(let i=0;i<64;i++){const a=(i/64-.5)*SPREAD;c.fillStyle=`hsla(${tint(i/64)},100%,60%,.11)`;c.beginPath();c.moveTo(14,0);c.arc(0,0,R,a,a+SPREAD/64+.004);c.fill()}
   c.font='12px system-ui';c.textBaseline='middle';
@@ -757,7 +781,7 @@ function spectrum(){
     c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=4;c.beginPath();c.moveTo(qx,qy);c.lineTo(qx+Math.cos(TURN)*R,qy+Math.sin(TURN)*R);c.stroke()}
   c.translate(qx,qy);c.rotate(TURN+Math.PI);c.globalAlpha=on?1:.45;c.fillStyle='rgba(20,26,44,.9)';c.strokeStyle='rgba(235,242,255,.9)';c.lineWidth=2;c.beginPath();
   [0,1,2].forEach(i=>{const a=i*2.0944-1.5708;c[i?'lineTo':'moveTo'](Math.cos(a)*28,Math.sin(a)*28)});c.closePath();c.fill();c.stroke();c.restore()}
-const boast=()=>zone()===6?'+ голос. Усі разом це біле світло. Тепер ти':`${zone()+1}/7 · ${ZONES[zone()].say}`;
+const boast=()=>PACE>=170?'c. Швидше нема. Ейнштейн сказав, ми перевірили бітом':`${Math.round(PACE/1.7)}% c · ${ZONES[zone()].say}`;
 /* no slider: the white wave is the control. Stretch it away from the prism and light slows, squeeze it and it runs */
 let fade;const hint=text=>{const o=$('#pace');o.textContent=text;o.style.opacity=1;clearTimeout(fade);fade=setTimeout(()=>o.style.opacity=0,3500)};
 {const el=$('#beam');let held=false;
