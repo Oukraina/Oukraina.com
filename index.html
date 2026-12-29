@@ -139,7 +139,10 @@ html,body{background:#070B16}
 #mx{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);right:6px;left:6px;display:flex;justify-content:center;gap:3px;z-index:5;pointer-events:none}
 #mx[hidden]{display:none}
 #mx button{pointer-events:auto;background:rgba(12,15,24,.76);border:1px solid rgba(255,255,255,.1);color:rgba(226,234,248,.72);border-radius:99px;padding:8px 7px;font-size:12px;white-space:nowrap;cursor:pointer}
-@media(max-width:700px){#mx button{padding:8px 6px;font-size:11.5px}#mx{top:calc(env(safe-area-inset-top,0px) + 148px)}}
+@media(max-width:700px){#mx{gap:2px}#mx button{padding:8px 5px;font-size:11.5px}#mx{top:calc(env(safe-area-inset-top,0px) + 148px)}}
+#prism{position:fixed;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;z-index:4;touch-action:none;cursor:grab}
+#prism[hidden],#prism2[hidden]{display:none}
+#prism2{position:fixed;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;z-index:4;touch-action:none;cursor:move}
 #mx button.on{border-color:rgba(125,211,252,.55);color:#7DD3FC}
 </style>
 </head>
@@ -154,6 +157,8 @@ html,body{background:#070B16}
 <div id="hud"><button id="why" aria-label="?" aria-expanded="false">?</button><button id="ai" aria-label="Make your own with AI: copy instructions" title="make your own with AI"><svg viewBox="0 0 16 16" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.15em"><path d="M8 0.5v6M5.4 2.0l5.2 3M5.4 5.0l5.2-3M4 8.5v6M1.4 10.0l5.2 3M1.4 13.0l5.2-3M12 8.5v6M9.4 10.0l5.2 3M9.4 13.0l5.2-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg> AI</button><button id="ls">☰</button><button id="snd" class="on">♪</button><button id="amb" aria-label="Ambient loop">∞</button><button id="pl" aria-label="Play the game" aria-pressed="false">▶</button><button id="vl">0.Oo</button></div>
 <div id="ms" hidden><button id="msf" type="button" aria-label="New game"></button><div id="msg"></div></div>
 <div id="mx" hidden></div>
+<div id="prism" role="slider" aria-label="Крутити призму" hidden></div>
+<div id="prism2" aria-label="Пересунути другу призму" hidden></div>
 <div id="sheet">
   <div id="thread"></div>
   <div id="sw"></div>
@@ -486,7 +491,7 @@ let bed,bedT,turnT,mode='auto',cur=0,SEEN=new Map(),FX=[];
 const WALK=[[7,3,7,10],[3,4,7,11],[10,4,7,11],[5,4,7,9]]; // Gm7 Ebmaj7 Bbmaj7 F6, two bars each
 // Shchedryk's four notes as a hook: sixteenth where it starts, length, pitch
 const HOOK=[[0,2,70],[3,1,69],[4,2,70],[6,2,67]];
-function stopBed(){clearTimeout(bedT);clearTimeout(turnT);$('#mx').hidden=true;FX=[];$('#amb').classList.remove('on');if(bed){const b=bed;bed=null;b.gain.setTargetAtTime(0,mus.currentTime,.4);setTimeout(()=>b.disconnect(),2500)}}
+function stopBed(){clearTimeout(bedT);clearTimeout(turnT);$('#mx').hidden=true;$('#prism').hidden=$('#prism2').hidden=true;FX=[];$('#amb').classList.remove('on');if(bed){const b=bed;bed=null;b.gain.setTargetAtTime(0,mus.currentTime,.4);setTimeout(()=>b.disconnect(),2500)}}
 function house(){
   mus=mus||new (window.AudioContext||window.webkitAudioContext)();mus.resume();bed=room(.8);$('#amb').classList.add('on');
   const out=bed,beat=60/122,six=beat/4,len=beat*4;let n=0,t=mus.currentTime+.1;
@@ -524,26 +529,39 @@ function field(){const P=pool().filter(g=>SEEN.has(g.id)).map(g=>{const q=SEEN.g
 /* higher on the sky, higher the note */
 const pick=(scale,y)=>scale[Math.max(0,Math.min(scale.length-1,(1-(y-.15)/.6)*scale.length|0))];
 const paint=(dur,draw)=>FX.push({t0:performance.now(),dur,draw});
-function fx(now){FX=FX.filter(f=>now-f.t0<f.dur);FX.forEach(f=>{c.save();f.draw(Math.max(0,(now-f.t0)/f.dur));c.restore()})}
+function fx(now){if(bed&&mode==='prism')spectrum();FX=FX.filter(f=>now-f.t0<f.dur);FX.forEach(f=>{c.save();f.draw(Math.max(0,(now-f.t0)/f.dur));c.restore()})}
 const flare=(s,shape='ring',dur=420)=>{s.g._b=performance.now();paint(dur,u=>{const x=s.x*w,y=s.y*h,r=8+u*34;c.strokeStyle=`hsla(${s.g.hue},100%,72%,${1-u})`;c.lineWidth=4*(1-u)+1;c.beginPath();
   if(shape==='gem'){c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath()}else c.arc(x,y,r,0,7);c.stroke()})};
+/* the club: a dry, loud-hearted bus. Saws, a kick that pushes everything else aside, a small dark room, no echo */
+function club(){mus=mus||new (window.AudioContext||window.webkitAudioContext)();mus.resume();
+  const inp=mus.createGain(),cp=mus.createDynamicsCompressor(),clip=mus.createWaveShaper();inp.gain.value=.8;
+  cp.threshold.value=-16;cp.ratio.value=5;cp.attack.value=.004;cp.release.value=.14;
+  clip.curve=Float32Array.from({length:512},(_,i)=>Math.tanh((i/255.5-1)*1.6)*.95);inp.connect(cp);cp.connect(clip);clip.connect(mus.destination);
+  bed=inp;$('#amb').classList.add('on');return inp}
 /* the band: everything here is made of oscillators and noise */
 function band(){
-  const out=open9(),drive=mus.createWaveShaper(),low=mus.createBiquadFilter();out.gain.value=.65;
-  drive.curve=Float32Array.from({length:512},(_,i)=>Math.tanh((i/255.5-1)*3));low.type='lowpass';low.frequency.value=900;drive.connect(low);low.connect(out);
-  const noise=mus.createBuffer(1,mus.sampleRate,mus.sampleRate),nd=noise.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-  const env=(at,vol,dur,to,attack=.004)=>{const v=mus.createGain();v.gain.setValueAtTime(.0001,at);v.gain.exponentialRampToValueAtTime(vol,at+attack);v.gain.exponentialRampToValueAtTime(.0001,at+dur);v.connect(to);return v};
-  const osc=(type,f,at,dur,to)=>{const o=mus.createOscillator();o.type=type;o.frequency.setValueAtTime(f,at);o.connect(to);o.start(at);o.stop(at+dur+.05);return o};
-  const hiss=(at,type,f,vol,fall,q=1)=>{const a=mus.createBufferSource(),b=mus.createBiquadFilter();a.buffer=noise;b.type=type;b.frequency.value=f;b.Q.value=q;a.connect(b);b.connect(env(at,vol,fall,out));a.start(at,Math.random()*.5);a.stop(at+fall+.05)};
+  const out=club(),sr=mus.sampleRate,duck=mus.createGain(),drive=mus.createWaveShaper(),low=mus.createBiquadFilter(),verb=mus.createConvolver(),wet=mus.createGain();
+  duck.connect(out);drive.curve=Float32Array.from({length:512},(_,i)=>Math.tanh((i/255.5-1)*3));low.type='lowpass';low.frequency.value=1100;drive.connect(low);low.connect(duck);
+  const tail=mus.createBuffer(2,sr*.7|0,sr);[0,1].forEach(ch=>{const d=tail.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3});
+  verb.buffer=tail;wet.gain.value=.22;verb.connect(wet);wet.connect(duck);
+  const noise=mus.createBuffer(1,sr,sr),nd=noise.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  /* hats ring like metal: six square waves that never agree */
+  const metal=mus.createBuffer(1,sr,sr),md=metal.getChannelData(0);for(let i=0;i<md.length;i++)md[i]=[205,304,370,523,540,800].reduce((v,f)=>v+Math.sign(Math.sin(i/sr*f*13.7*6.2832)),0)/6;
+  const env=(at,vol,dur,to,attack=.003)=>{const v=mus.createGain();v.gain.setValueAtTime(.0001,at);v.gain.exponentialRampToValueAtTime(vol,at+attack);v.gain.exponentialRampToValueAtTime(.0001,at+dur);v.connect(to);return v};
+  const osc=(type,f,at,dur,to,cent=0)=>{const o=mus.createOscillator();o.type=type;o.frequency.setValueAtTime(f,at);o.detune.value=cent;o.connect(to);o.start(at);o.stop(at+dur+.05);return o};
+  const hiss=(at,type,f,vol,fall,q=1,buf=type==='highpass'?metal:noise,to=out)=>{const a=mus.createBufferSource(),b=mus.createBiquadFilter();a.buffer=buf;b.type=type;b.frequency.value=f;b.Q.value=q;a.connect(b);b.connect(env(at,vol,fall,to,.001));a.start(at,Math.random()*.5);a.stop(at+fall+.05)};
+  const filt=(f,q,to)=>{const b=mus.createBiquadFilter();b.type='lowpass';b.frequency.value=f;b.Q.value=q;b.connect(to);return b};
   return{out,hiss,
-    kick:(at,v=.4)=>{osc('sine',150,at,.28,env(at,v,.28,out)).frequency.exponentialRampToValueAtTime(48,at+.09)},
-    clap:(at,v=.14)=>[0,.012,.024].forEach(d=>hiss(at+d,'bandpass',1500,v,.13)),
-    /* 808: a dropping sine pushed into the drive, so a phone hears it too; it can slide to the next note */
-    sub:(at,m,dur,v=.3,to)=>{const o=osc('sine',hz(m)*2,at,dur,env(at,v,dur,drive));o.frequency.exponentialRampToValueAtTime(hz(m),at+.035);
-      if(to){o.frequency.setValueAtTime(hz(m),at+dur*.45);o.frequency.exponentialRampToValueAtTime(hz(to),at+dur*.75)}},
-    bell:(at,m,v=.07)=>{const b=mus.createBiquadFilter();b.type='bandpass';b.frequency.value=hz(m)*1.3;b.Q.value=2;b.connect(env(at,v,.22,out));[1,1.48].forEach(k=>osc('square',hz(m)*k,at,.22,b))},
-    log:(at,m,v=.3)=>{const e=env(at,v,.36,drive);osc('sine',hz(m)*3,at,.36,e).frequency.exponentialRampToValueAtTime(hz(m),at+.03);osc('triangle',hz(m+12),at,.12,env(at,v*.3,.12,out))},
-    soft:(at,m,dur,v=.05)=>{osc('triangle',hz(m),at,dur,env(at,v,dur,out,.02));osc('sine',hz(m)*2.003,at,dur*.6,env(at,v*.35,dur*.6,out))}}}
+    kick:(at,v=.4)=>{osc('sine',170,at,.34,env(at,v*1.7,.34,out)).frequency.exponentialRampToValueAtTime(46,at+.07);hiss(at,'bandpass',3500,v*.35,.012);
+      duck.gain.setValueAtTime(1-Math.min(.75,v*2),at);duck.gain.linearRampToValueAtTime(1,at+.24)},
+    clap:(at,v=.14)=>{[0,.011,.022].forEach(d=>hiss(at+d,'bandpass',1700,v*1.5,.05,.8));hiss(at+.03,'bandpass',1500,v,.16,.7);hiss(at+.03,'bandpass',1800,v,.16,.7,noise,verb)},
+    /* 808: a clean low sine for the chest, a driven copy so a phone hears it too */
+    sub:(at,m,dur,v=.3,to)=>{[[duck,v*.8],[drive,v*.7]].forEach(([dest,g])=>{const o=osc('sine',hz(m)*2,at,dur,env(at,g,dur,dest));o.frequency.exponentialRampToValueAtTime(hz(m),at+.03);
+      if(to){o.frequency.setValueAtTime(hz(m),at+dur*.45);o.frequency.exponentialRampToValueAtTime(hz(to),at+dur*.75)}})},
+    bell:(at,m,v=.07)=>{const b=mus.createBiquadFilter();b.type='bandpass';b.frequency.value=hz(m)*1.3;b.Q.value=2;const e=env(at,v*1.3,.2,duck);b.connect(e);e.connect(verb);[1,1.48].forEach(k=>osc('square',hz(m)*k,at,.2,b))},
+    /* the synth: three detuned saws wide apart, the filter snapping shut */
+    soft:(at,m,dur,v=.05)=>{const d=Math.max(.09,dur),e=env(at,v*.8,d,duck,.008),f=filt(3200,5,e);f.frequency.setValueAtTime(3600,at);f.frequency.exponentialRampToValueAtTime(500,at+Math.min(d,.35));e.connect(verb);
+      [[-11,-.7],[0,0],[11,.7]].forEach(([cent,pan])=>{const p=mus.createStereoPanner();p.pan.value=pan;p.connect(f);osc('sawtooth',hz(m),at,d,p,cent)})}}}
 /* sixteenths, scheduled only a moment ahead, so a star placed now is heard now */
 function steps(bpm,step,swing=0){
   const B=band(),six=15/bpm;let n=0,T=mus.currentTime+.1;
@@ -569,7 +587,7 @@ function phonk(){let k=0;const LINE={0:38,3:38,6:38,10:39,11:38};steps(130,(B,x,
 const ROLL=[[38,53,57,60],[43,53,59,62],[40,55,59,62],[45,55,61,64]];
 /* своє: no chords of ours. A pulse and one bass note; a star's side is its moment, its height its note,
    linked stars sound together, and the newest ♪ gossip, as written, is everyone's hook */
-function own(){const KEYS=[62,65,67,69,72,74,77,79];steps(96,(B,x,bar,T,six,later)=>{
+function own(){const KEYS=[50,53,55,57,60,62,65,67];steps(96,(B,x,bar,T,six,later)=>{
   const t=tunes().pop(),a=t&&abc(t.text),N=a?a.out.filter(e=>e.n!==undefined):[],root=N.length?38+(N[0].n+10)%12:38,at=bar*16+x;
   if(x===0||x===8)B.kick(T,.3);if(x===4||x===12)B.clap(T,.08);if(x%2===0)B.hiss(T,'highpass',8500,.022,.035);
   if(x===0||x===10)B.sub(T,root,six*(x?5:8),.25);
@@ -622,13 +640,70 @@ const snap=(m,key)=>m+([0,-1,1,-2,2,-3,3].find(d=>key.includes((m+d+120)%12))||0
 const seedOf=str=>{let v=2166136261;for(const c of str)v=Math.imul(v^c.charCodeAt(0),16777619);return v>>>0};
 function startBed(){
   const i=mode==='auto'?cur%PAT.length:mode;
-  PAT[i].run();
+  if(mode==='prism')prism();else PAT[i].run();
   if(mode==='auto')turnT=setTimeout(()=>{cur++;stopBed();startBed()},64000);
   if(amp)bed.gain.setTargetAtTime(0,mus.currentTime,.05); // a chosen tune keeps the floor
   const bar=$('#mx');bar.hidden=false;
   bar.replaceChildren(...PAT.map((p,k)=>{const b=document.createElement('button');b.type='button';
-    b.textContent=p.name;b.className=k===i?'on':'';
-    b.onclick=()=>{mode=mode===k?'auto':k;cur=k;stopBed();startBed()};return b}),...lenses())}
+    b.textContent=p.name;b.className=k===i&&mode!=='prism'?'on':'';
+    b.onclick=()=>{mode=mode===k?'auto':k;cur=k;stopBed();startBed()};return b}),...lenses(),prismButton())}
+/* ---------- призма: one white beat goes in and fans out; where a star sits in the light is its voice.
+   Red is bass, yellow drums, blue voice, with no borders between. Turn it with a finger. ---------- */
+let TURN=0,Q=null; // Q: where the second prism sits, in 0..1 of the screen
+const prismButton=()=>{const b=document.createElement('button');b.type='button';b.textContent='△';b.setAttribute('aria-label','Призма');b.className=mode==='prism'?'on':'';
+  b.onclick=()=>{mode=mode==='prism'?'auto':'prism';stopBed();startBed()};return b};
+/* the second prism works only while the first one's light reaches it */
+const lit=()=>{if(!Q)return false;const u=inLight({x:Q.x,y:Q.y});return u>=0&&u<=1};
+/* how far along the gathered white ray a star stands, or nothing */
+const onWhite=s=>{if(!lit())return 0;const dx=(s.x-Q.x)*w,dy=(s.y-Q.y)*h,along=dx*Math.cos(TURN)+dy*Math.sin(TURN);
+  return along>30&&Math.abs(dy*Math.cos(TURN)-dx*Math.sin(TURN))<60?along:0};
+function placeSecond(){const el=$('#prism2');if(!Q){const d=Math.min(w,h)*.3;Q={x:(PX()+Math.cos(TURN)*d)/w,y:(PY()+Math.sin(TURN)*d)/h}}
+  el.style.left=Q.x*w+'px';el.style.top=Q.y*h+'px';el.hidden=false;
+  let held=false;el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);held=true};
+  el.onpointermove=e=>{if(!held)return;Q={x:e.clientX/w,y:e.clientY/h};el.style.left=e.clientX+'px';el.style.top=e.clientY+'px'};
+  el.onpointerup=el.onpointercancel=()=>{held=false}}
+const SPREAD=1.7,PX=()=>w/2,PY=()=>h*.55,tint=u=>u<.5?u*110:55+(u-.5)*350;
+/* 0..1 across the fan, anything else is in the dark */
+const inLight=s=>{const a=Math.atan2(s.y*h-PY(),s.x*w-PX())-TURN;return Math.atan2(Math.sin(a),Math.cos(a))/SPREAD+.5};
+function prism(){steps(108,(B,x,bar,T,six,later)=>{
+  if(x===0||x===8)B.kick(T,.22);if(x%2===0)B.hiss(T,'highpass',9000,.015,.03);
+  const far=Math.hypot(w,h)*.55;
+  field().forEach(s=>{const along=onWhite(s);
+    /* white is every voice at once */
+    if(along){if((along/far*16|0)%16===x){B.sub(T,pick([38,41,43,45,48,50],s.y),six*4,.22);B.clap(T,.07);B.soft(T,pick([62,65,67,69,72,74],s.y),six*3,.07);later(T,()=>flare(s,'gem'))}return}
+    const u=inLight(s);if(u<0||u>1)return;
+    if((Math.hypot(s.x*w-PX(),s.y*h-PY())/far*16|0)%16!==x)return;
+    const bass=1-u*2,drum=1-Math.abs(u*2-1),voice=u*2-1;
+    if(bass>.08)B.sub(T,pick([38,41,43,45,48,50],s.y),six*4,.3*bass);
+    if(drum>.08){if(s.y>.5)B.kick(T,.34*drum);else B.clap(T,.14*drum)}
+    if(voice>.08)B.soft(T,pick([62,65,67,69,72,74],s.y),six*3,.08*voice);
+    later(T,()=>flare({...s,g:Object.assign(s.g,{_b:performance.now()})}))})},.12);
+  $('#prism').hidden=false;placeSecond()}
+function spectrum(){
+  const x=PX(),y=PY(),R=Math.hypot(w,h);c.save();c.translate(x,y);c.rotate(TURN);
+  const white=c.createLinearGradient(-R*.6,0,0,0);white.addColorStop(0,'rgba(255,255,255,0)');white.addColorStop(1,'rgba(255,255,255,.85)');
+  c.strokeStyle=white;c.lineWidth=4;c.beginPath();c.moveTo(-R,0);c.lineTo(-14,0);c.stroke();
+  for(let i=0;i<64;i++){const a=(i/64-.5)*SPREAD;c.fillStyle=`hsla(${tint(i/64)},100%,60%,.11)`;c.beginPath();c.moveTo(14,0);c.arc(0,0,R,a,a+SPREAD/64+.004);c.fill()}
+  c.font='12px system-ui';c.textBaseline='middle';
+  
+  c.fillStyle='rgba(20,26,44,.9)';c.strokeStyle='rgba(235,242,255,.9)';c.lineWidth=2;c.beginPath();
+  [0,1,2].forEach(i=>{const a=i*2.0944-1.5708;c[i?'lineTo':'moveTo'](Math.cos(a)*40,Math.sin(a)*40)});c.closePath();c.fill();c.stroke();c.restore();
+  /* names stay upright however the prism is turned */
+  c.save();c.font='12px system-ui';c.textAlign='center';c.textBaseline='middle';[['бас',.08],['ударні',.5],['голос',.92]].forEach(([t,u])=>{const a=TURN+(u-.5)*SPREAD;c.fillStyle=`hsl(${tint(u)},100%,75%)`;c.fillText(t,PX()+Math.cos(a)*105,PY()+Math.sin(a)*105)});c.restore();
+  if(!Q)return;const qx=Q.x*w,qy=Q.y*h,on=lit();c.save();
+  if(on){[.08,.5,.92].forEach(u=>{const a=TURN+(u-.5)*SPREAD,g=c.createLinearGradient(PX(),PY(),qx,qy);g.addColorStop(0,`hsla(${tint(u)},100%,65%,.7)`);g.addColorStop(1,'rgba(255,255,255,.8)');
+      c.strokeStyle=g;c.lineWidth=2;c.beginPath();c.moveTo(PX(),PY());c.quadraticCurveTo(PX()+Math.cos(a)*90,PY()+Math.sin(a)*90,qx,qy);c.stroke()});
+    c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=4;c.beginPath();c.moveTo(qx,qy);c.lineTo(qx+Math.cos(TURN)*R,qy+Math.sin(TURN)*R);c.stroke()}
+  c.translate(qx,qy);c.rotate(TURN+Math.PI);c.globalAlpha=on?1:.45;c.fillStyle='rgba(20,26,44,.9)';c.strokeStyle='rgba(235,242,255,.9)';c.lineWidth=2;c.beginPath();
+  [0,1,2].forEach(i=>{const a=i*2.0944-1.5708;c[i?'lineTo':'moveTo'](Math.cos(a)*28,Math.sin(a)*28)});c.closePath();c.fill();c.stroke();c.restore()}
+{const el=$('#prism');let last=null;
+  const angle=e=>Math.atan2(e.clientY-PY(),e.clientX-PX()),grip=()=>{el.style.left=PX()+'px';el.style.top=PY()+'px'};
+  grip();addEventListener('resize',grip);
+  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);last=angle(e)};
+  el.onpointermove=e=>{if(last===null)return;const a=angle(e);TURN+=Math.atan2(Math.sin(a-last),Math.cos(a-last));last=a};
+  el.onpointerup=el.onpointercancel=()=>{last=null};}
+
+
 function sing(text){
   if(!TUNE.test(text)||!$('#snd').classList.contains('on'))return;
   const {out,beats,sec,loop}=abc(text);if(!beats)return;
