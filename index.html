@@ -254,7 +254,7 @@ $('#ai').onclick=async()=>{const o=location.protocol.startsWith('http')?location
   t='Spark a gossiping knot here https://oukraina.com/agent-ready.md .O';
   try{await navigator.clipboard.writeText(t);announce('✦ copied: hand it to your agent');const b=$('#ai'),h=b.dataset.h||(b.dataset.h=b.innerHTML);b.textContent='✓';setTimeout(()=>b.innerHTML=h,2200)}catch(e){prompt('Hand this to your agent',t)}};
 $('#ls').onclick=e=>{lst=!lst;e.target.classList.toggle('on',lst);ui()};
-$('#amb').onclick=()=>{if(bed)return stopBed();if(!snd)$('#snd').click();startBed()};
+$('#amb').onclick=()=>{if(bed)return stopBed();mode='auto';if(!snd)$('#snd').click();startBed()};
 /* ---------- ? the mission: play first, research underneath ---------- */
 const WHY=UK?['Мова місця','Шепни щось місту. Хтось підхопить, перекрутить, домалює, і виросте гора.','Слова, емодзі, ноти ♪: тут усе мова. 🎨','А між нами: це дослідження мови, яке постійно росте. Як люди говорять, де, і як мови змішуються. Учасники тут дослідники, тобто й ти.','Усе відкрите: з неба гасне за 21 годину, але на вузлі лишається. Без чужих імен, адрес і нічого про військових.']
   :['The language of a place','Whisper something to your city. Someone picks it up, bends it, paints over it, and a mountain grows.','Words, emoji, notes ♪: all of it is language. 🎨','Between us: this is language research that keeps evolving. How people talk, where, and how languages mix. Everyone here is a researcher, you too.','It is all public: it fades from the sky in 21 hours but stays on the node. No other people’s names, no addresses, nothing about the military.'];
@@ -641,12 +641,12 @@ const seedOf=str=>{let v=2166136261;for(const c of str)v=Math.imul(v^c.charCodeA
 function startBed(){
   const i=mode==='auto'?cur%PAT.length:mode;
   if(mode==='prism')prism();else PAT[i].run();
-  if(mode==='auto')turnT=setTimeout(()=>{cur++;stopBed();startBed()},64000);
+  if(mode==='auto')turnT=setTimeout(()=>{cur++;stopBed();startBed()},180000);
   if(amp)bed.gain.setTargetAtTime(0,mus.currentTime,.05); // a chosen tune keeps the floor
   const bar=$('#mx');bar.hidden=false;
   bar.replaceChildren(...PAT.map((p,k)=>{const b=document.createElement('button');b.type='button';
     b.textContent=p.name;b.className=k===i&&mode!=='prism'?'on':'';
-    b.onclick=()=>{mode=mode===k?'auto':k;cur=k;stopBed();startBed()};return b}),...lenses(),prismButton())}
+    b.onclick=()=>{if(mode===k)return;const same=mode==='auto'&&k===i;mode=cur=k;if(same)return clearTimeout(turnT);stopBed();startBed()};return b}),...lenses(),prismButton())}
 /* ---------- призма: one white beat goes in and fans out; where a star sits in the light is its voice.
    Red is bass, yellow drums, blue voice, with no borders between. Turn it with a finger. ---------- */
 let TURN=0,Q=null; // Q: where the second prism sits, in 0..1 of the screen
