@@ -104,4 +104,35 @@ function shape() {
   } catch (e) { log("shape fell: " + e); }
 }
 
-module.exports = { act, shape };
+/* bass-maker: a ♪ rumor, two bars low in D minor pentatonic, leaving the high voice free to sing. No API call */
+const LOW = ["D,,", "F,,", "G,,", "A,,", "C,", "D,"];
+const CELLS = [[3, 1], [2, -1, 1], [1, 1, 2], [-1, 1, 2], [4], [1, -1, 1, 1], [3, -1]];  // eighths, each cell is four; minus is a rest
+const WARM = [0, 10, 20, 345];                                                           // red, the prism's colour of bass
+
+function riff() {
+  let at = 0;
+  const cell = () => pick(CELLS).map(d => {
+    if (d < 0) return "z" + (d < -1 ? -d : "");
+    const note = LOW[at] + (d > 1 ? d : "");
+    at = Math.max(0, Math.min(LOW.length - 1, at + pick([-2, -1, 0, 1, 1, 2])));
+    return note;
+  }).join(" ");
+  const a = (at = 0, cell()), b = cell(), c = (at = 0, a), d = cell();   // the hook comes back, the answer changes
+  return `♪ |: ${a} ${b} | ${c} ${d} :|`;
+}
+
+function tune() {
+  try {
+    const p = spot(), text = riff();
+    const r = new Record($app.findCollectionByNameOrId("gossips"));
+    r.set("text", text);
+    r.set("hue", pick(WARM));
+    r.set("source", "agent");
+    r.set("x", +p.lng);
+    r.set("y", +p.lat);
+    $app.save(r);
+    log("tuned: " + text);
+  } catch (e) { log("tune fell: " + e); }
+}
+
+module.exports = { act, shape, tune };
