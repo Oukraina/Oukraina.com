@@ -161,7 +161,7 @@ html,body{background:#070B16}
 <div id="hud"><button id="why" aria-label="?" aria-expanded="false">?</button><button id="ai" aria-label="Make your own with AI: copy instructions" title="make your own with AI"><svg viewBox="0 0 16 16" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.15em"><path d="M8 0.5v6M5.4 2.0l5.2 3M5.4 5.0l5.2-3M4 8.5v6M1.4 10.0l5.2 3M1.4 13.0l5.2-3M12 8.5v6M9.4 10.0l5.2 3M9.4 13.0l5.2-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg> AI</button><button id="ls">☰</button><button id="snd" class="on">♪</button><button id="amb" aria-label="Ambient loop">∞</button><button id="pl" aria-label="Play the game" aria-pressed="false">▶</button><button id="vl">0.Oo</button></div>
 <div id="ms" hidden><button id="msf" type="button" aria-label="New game"></button><div id="msg"></div></div>
 <div id="mx" hidden></div>
-<label id="pace" hidden><output></output><span>танець<input type="range" min="60" max="160" value="108" aria-label="Швидкість світла">c</span></label>
+<label id="pace" hidden><output></output><span>танець<input type="range" min="60" max="160" value="118" aria-label="Швидкість світла">c</span></label>
 <div id="prism" role="slider" aria-label="Крутити призму" hidden></div>
 <div id="prism2" aria-label="Пересунути другу призму" hidden></div>
 <div id="sheet">
@@ -543,13 +543,21 @@ const flare=(s,shape='ring',dur=420)=>{s.g._b=performance.now();paint(dur,u=>{co
 function club(){mus=mus||new (window.AudioContext||window.webkitAudioContext)();mus.resume();
   const inp=mus.createGain(),cp=mus.createDynamicsCompressor(),clip=mus.createWaveShaper();inp.gain.value=.8;
   cp.threshold.value=-16;cp.ratio.value=5;cp.attack.value=.004;cp.release.value=.14;
-  clip.curve=Float32Array.from({length:512},(_,i)=>Math.tanh((i/255.5-1)*1.6)*.95);inp.connect(cp);cp.connect(clip);clip.connect(mus.destination);
+  clip.curve=Float32Array.from({length:512},(_,i)=>Math.tanh((i/255.5-1)*1.6)*.95);const lo=mus.createBiquadFilter(),hi=mus.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=110;lo.gain.value=3;hi.type='highshelf';hi.frequency.value=6500;hi.gain.value=3;
+  inp.connect(lo);lo.connect(hi);hi.connect(cp);cp.connect(clip);clip.connect(mus.destination);
   bed=inp;$('#amb').classList.add('on');return inp}
 /* the band: everything here is made of oscillators and noise */
 function band(){
   const out=club(),sr=mus.sampleRate,duck=mus.createGain(),drive=mus.createWaveShaper(),low=mus.createBiquadFilter(),verb=mus.createConvolver(),wet=mus.createGain();
   duck.connect(out);drive.curve=Float32Array.from({length:512},(_,i)=>Math.tanh((i/255.5-1)*3));low.type='lowpass';low.frequency.value=1100;drive.connect(low);low.connect(duck);
-  const tail=mus.createBuffer(2,sr*.7|0,sr);[0,1].forEach(ch=>{const d=tail.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3});
+  /* synth bus with a stereo chorus: two short delays, each swayed by its own slow LFO */
+  const syn=mus.createGain();syn.connect(duck);
+  [[.013,.33,-.8],[.019,.47,.8]].forEach(([d,hzL,pan])=>{const dl=mus.createDelay(.05),l=mus.createOscillator(),a=mus.createGain(),p=mus.createStereoPanner(),v=mus.createGain();
+    dl.delayTime.value=d;l.frequency.value=hzL;a.gain.value=.0035;p.pan.value=pan;v.gain.value=.55;l.connect(a);a.connect(dl.delayTime);syn.connect(dl);dl.connect(v);v.connect(p);p.connect(duck);l.start()});
+  /* wavetables: a vowel for pads, a hollow reed for bass */
+  const table=amp=>{const im=Float32Array.from({length:40},(_,n)=>n?amp(n):0);return mus.createPeriodicWave(new Float32Array(40),im)},
+    peak=(n,at,wide)=>Math.exp(-(((n-at)/wide)**2)),VOX=table(n=>(1+3*peak(n,4,1.5)+2*peak(n,9,2))/n),REED=table(n=>(n%2?1:.35)/n);
+  const tail=mus.createBuffer(2,sr*1.1|0,sr);[0,1].forEach(ch=>{const d=tail.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3});
   verb.buffer=tail;wet.gain.value=.22;verb.connect(wet);wet.connect(duck);
   const noise=mus.createBuffer(1,sr,sr),nd=noise.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
   /* hats ring like metal: six square waves that never agree */
@@ -562,22 +570,30 @@ function band(){
     kick:(at,v=.4)=>{osc('sine',170,at,.34,env(at,v*1.7,.34,out)).frequency.exponentialRampToValueAtTime(46,at+.07);hiss(at,'bandpass',3500,v*.35,.012);
       duck.gain.setValueAtTime(1-Math.min(.75,v*2),at);duck.gain.linearRampToValueAtTime(1,at+.24)},
     clap:(at,v=.14)=>{[0,.011,.022].forEach(d=>hiss(at+d,'bandpass',1700,v*1.5,.05,.8));hiss(at+.03,'bandpass',1500,v,.16,.7);hiss(at+.03,'bandpass',1800,v,.16,.7,noise,verb)},
-    /* 808: a clean low sine for the chest, a driven copy so a phone hears it too */
-    sub:(at,m,dur,v=.3,to)=>{[[duck,v*.8],[drive,v*.7]].forEach(([dest,g])=>{const o=osc('sine',hz(m)*2,at,dur,env(at,g,dur,dest));o.frequency.exponentialRampToValueAtTime(hz(m),at+.03);
-      if(to){o.frequency.setValueAtTime(hz(m),at+dur*.45);o.frequency.exponentialRampToValueAtTime(hz(to),at+dur*.75)}})},
+    /* bass: a clean sine under a reed and a saw, a filter that opens and bites shut, driven */
+    sub:(at,m,dur,v=.3,to)=>{const f=hz(m),body=env(at,v*.85,dur,duck,.006),grit=env(at,v*.42,dur,drive,.006),lp=filt(200,7,grit);
+      lp.frequency.setValueAtTime(180,at);lp.frequency.exponentialRampToValueAtTime(Math.min(2400,f*16),at+.018);lp.frequency.exponentialRampToValueAtTime(Math.max(160,f*3),at+Math.min(dur,.28));
+      [[body,'sine',f,0],[lp,'saw',f,-6],[lp,'reed',f*2,7]].forEach(([dest,kind,hzN,cent])=>{const o=osc(kind==='sine'?'sine':'sawtooth',hzN,at,dur,dest,cent);if(kind==='reed')o.setPeriodicWave(REED);
+        if(to){const k=hzN/f;o.frequency.setValueAtTime(hzN,at+dur*.45);o.frequency.exponentialRampToValueAtTime(hz(to)*k,at+dur*.75)}})},
     bell:(at,m,v=.07)=>{const b=mus.createBiquadFilter();b.type='bandpass';b.frequency.value=hz(m)*1.3;b.Q.value=2;const e=env(at,v*1.3,.2,duck);b.connect(e);e.connect(verb);[1,1.48].forEach(k=>osc('square',hz(m)*k,at,.2,b))},
-    /* a slow, warm breath for the slow dance */
-    pad:(at,m,dur,v=.04)=>{const e=env(at,v,dur,duck,Math.min(.35,dur/3));e.connect(verb);[-7,7].forEach(c=>osc('triangle',hz(m),at,dur,e,c));osc('sine',hz(m+12),at,dur,env(at,v*.3,dur,duck,dur/3))},
-    /* the synth: three detuned saws wide apart, the filter snapping shut */
-    soft:(at,m,dur,v=.05)=>{const d=Math.max(.09,dur),e=env(at,v*.8,d,duck,.008),f=filt(3200,5,e);f.frequency.setValueAtTime(3600,at);f.frequency.exponentialRampToValueAtTime(500,at+Math.min(d,.35));e.connect(verb);
-      [[-11,-.7],[0,0],[11,.7]].forEach(([cent,pan])=>{const p=mus.createStereoPanner();p.pan.value=pan;p.connect(f);osc('sawtooth',hz(m),at,d,p,cent)})}}}
+    /* pad: a singing wavetable in unison, the filter breathing while it holds */
+    pad:(at,m,dur,v=.04)=>{const e=env(at,v*.8,dur,syn,Math.min(.3,dur/3)),f=filt(900,1.5,e);e.connect(verb);
+      f.frequency.setValueAtTime(700,at);f.frequency.linearRampToValueAtTime(2600,at+dur*.45);f.frequency.linearRampToValueAtTime(900,at+dur);
+      [[-13,-.8],[0,0],[13,.8]].forEach(([cent,pan])=>{const p=mus.createStereoPanner();p.pan.value=pan;p.connect(f);osc('sawtooth',hz(m),at,dur,p,cent).setPeriodicWave(VOX)})},
+    /* lead: a supersaw, five voices fanned across the room, with a square an octave under */
+    soft:(at,m,dur,v=.05)=>{const d=Math.max(.14,dur),e=env(at,v*.62,d,syn,.006),f=filt(5000,4,e);e.connect(verb);
+      f.frequency.setValueAtTime(900,at);f.frequency.exponentialRampToValueAtTime(7000,at+.012);f.frequency.exponentialRampToValueAtTime(1100,at+Math.min(d,.4));
+      [[-19,-.9],[-9,-.45],[0,0],[9,.45],[19,.9]].forEach(([cent,pan])=>{const p=mus.createStereoPanner();p.pan.value=pan;p.connect(f);osc('sawtooth',hz(m),at,d,p,cent)});
+      osc('square',hz(m-12),at,d,env(at,v*.18,d,f))}}}
 /* sixteenths, scheduled only a moment ahead, so a star placed now is heard now */
 function steps(bpm,step,swing=0){
   /* a lens keeps its own bass only while no bass tune is around; accent always sounds */
   const B=band(),sub=B.sub;let n=0,T=mus.currentTime+.1,R=null;B.accent=sub;B.sub=(...a)=>{if(!R)sub(...a)};
+  const pad=B.pad;let P=null;B.pad=(...a)=>{if(!P)pad(...a)};
   const later=(at,fn)=>setTimeout(()=>{if(bed===B.out)fn()},Math.max(0,(at-mus.currentTime)*1000));
   const tick=()=>{if(bed!==B.out)return;if(T<mus.currentTime)T=mus.currentTime+.05;
-    while(T<mus.currentTime+.2){const six=15/(typeof bpm==='function'?bpm():bpm);R=bassTune();B.note=null;
+    while(T<mus.currentTime+.2){const six=15/(typeof bpm==='function'?bpm():bpm);R=bassTune();P=padTune();B.padded=!!P;B.note=null;
+      if(P){const pos=(n%P.len)/2,g=P.g;P.N.filter(e=>e.at>=pos&&e.at<pos+.5).forEach(e=>{const at=T+(e.at-pos)*2*six;pad(at,e.n,e.d*2*six,.028);later(at,()=>g._b=performance.now())})}
       if(R){const pos=(n%R.len)/2;B.note=R.N.filter(e=>e.at<=pos).pop()?.n;
         R.N.filter(e=>e.at>=pos&&e.at<pos+.5).forEach(e=>{const at=T+(e.at-pos)*2*six,g=R.g;sub(at,e.n,e.d*2*six*.92,.32);later(at,()=>g._b=performance.now())})}
       step(B,n%16,n/16|0,T+(n%2?swing*six:0),six,later);n++;T+=six}
@@ -586,7 +602,7 @@ function steps(bpm,step,swing=0){
 /* лофі: rain. A drop falls on one star after another, over slow sevenths that never quite come home */
 const RAIN=[[38,53,57,60,64],[43,53,59,62,64],[40,55,59,62,66],[45,55,61,64,66]];
 function lofi(){let k=0;steps(76,(B,x,bar,T,six,later)=>{const [r,...ch]=RAIN[bar%4];
-  if(x===0)ch.forEach((m,i)=>B.soft(T+i*.03,m,six*14,.035));
+  if(x===0&&!B.padded)ch.forEach((m,i)=>B.soft(T+i*.03,m,six*14,.035));
   if(x===0||x===10)B.sub(T,r,six*6,.22);
   if(x===0||x===7||x===10)B.kick(T,.22);if(x===4||x===12)B.clap(T,.07);
   if(x%2===0)B.hiss(T,'highpass',7000,.025,.04);
@@ -601,7 +617,7 @@ const ROLL=[[38,53,57,60],[43,53,59,62],[40,55,59,62],[45,55,61,64]];
 /* своє: no chords of ours. A pulse and one bass note; a star's side is its moment, its height its note,
    linked stars sound together, and the newest ♪ gossip, as written, is everyone's hook */
 function own(){const KEYS=[50,53,55,57,60,62,65,67];steps(96,(B,x,bar,T,six,later)=>{
-  const t=tunes().filter(g=>!parsed(g).low).pop(),a=t&&abc(t.text),N=a?a.out.filter(e=>e.n!==undefined):[],root=N.length?38+(N[0].n+10)%12:38,at=bar*16+x;
+  const t=tunes().filter(melody).pop(),a=t&&abc(t.text),N=a?a.out.filter(e=>e.n!==undefined):[],root=N.length?38+(N[0].n+10)%12:38,at=bar*16+x;
   if(x===0||x===8)B.kick(T,.3);if(x===4||x===12)B.clap(T,.08);if(x%2===0)B.hiss(T,'highpass',8500,.022,.035);
   if(x===0||x===10)B.sub(T,root,six*(x?5:8),.25);
   if(N.length){const e8=at%(Math.max(1,Math.ceil(a.beats/8))*16)/2;
@@ -616,7 +632,7 @@ function dembow(){let k=0;steps(94,(B,x,bar,T,six,later)=>{const [r,...ch]=ROLL[
   if([3,6,11,14].includes(x)){B.clap(T,x%8===6?.11:.07);B.hiss(T,'bandpass',2600,.07,.05)}
   if(x%2===0)B.hiss(T,'highpass',9000,.022,.03);
   if(x===0||x===6||x===8||x===14)B.sub(T,x===6?r+7:x===14?r+10:r,six*(x%8?2:5),.25);
-  if(x===0&&bar%2===0)ch.forEach(m=>B.soft(T,m,six*28,.02));
+  if(x===0&&bar%2===0&&!B.padded)ch.forEach(m=>B.soft(T,m,six*28,.02));
   if([0,3,6,10,12].includes(x)){const F=field(),linked=[];F.forEach(a=>F.forEach(b=>{if(a.g.links.includes(b.g.id))linked.push([a,b])}));
     const across=[...F].sort((a,b)=>a.x-b.x),i=k++%(across.length-1),[a,b]=linked.length?linked[k%linked.length]:[across[i],across[i+1]];
     B.soft(T,pick(ch.map(m=>m+12),(a.y+b.y)/2),six*2.5,.06);
@@ -634,11 +650,13 @@ if(feast)PAT[0]={name:'Щедрик',run:house};
 const tunes=()=>pool().filter(g=>TUNE.test(g.text));
 /* a bass tune is a ♪ gossip that stays low. The newest one is the floor under every lens */
 const HEARD=new Map(),parsed=g=>{if(!HEARD.has(g.text)){const a=abc(g.text),N=a.out.filter(e=>e.n!==undefined);
-  HEARD.set(g.text,{N,low:N.length>0&&N.reduce((v,e)=>v+e.n,0)/N.length<=52,len:Math.max(1,Math.ceil(a.beats/8))*16})}return HEARD.get(g.text)};
-const bassTune=()=>{const g=tunes().filter(g=>parsed(g).low).pop();return g&&{g,...parsed(g)}};
+  const at={},pad=N.some(e=>(at[e.at]=(at[e.at]||0)+1)>=3); // three at once is a chord
+  HEARD.set(g.text,{N,pad,low:!pad&&N.length>0&&N.reduce((v,e)=>v+e.n,0)/N.length<=52,len:Math.max(1,Math.ceil(a.beats/8))*16})}return HEARD.get(g.text)};
+const newest=k=>{const g=tunes().filter(g=>parsed(g)[k]).pop();return g&&{g,...parsed(g)}};
+const bassTune=()=>newest('low'),padTune=()=>newest('pad'),melody=g=>!parsed(g).low&&!parsed(g).pad;
 const wink=(out,g,T)=>setTimeout(()=>{if(bed===out)g._b=performance.now()},(T-mus.currentTime)*1000);
 /* a talk: a ♪ gossip, then the ♪ gossips linked to it, then the ones linked to those */
-function talks(){const Q=tunes().filter(g=>!parsed(g).low),ids=new Set(Q.map(g=>g.id)),seen=new Set(),out=[];
+function talks(){const Q=tunes().filter(melody),ids=new Set(Q.map(g=>g.id)),seen=new Set(),out=[];
   [...Q.filter(g=>!g.links.some(id=>ids.has(id))),...Q].forEach(root=>{if(seen.has(root.id))return;const t=[root];seen.add(root.id);
     for(let i=0;i<t.length;i++)Q.forEach(k=>{if(!seen.has(k.id)&&k.links.includes(t[i].id)){seen.add(k.id);t.push(k)}});out.push(t)});
   return out}
@@ -666,7 +684,7 @@ function startBed(){
     b.onclick=()=>{if(mode===k)return;const same=mode==='auto'&&k===i;mode=cur=k;if(same)return clearTimeout(turnT);stopBed();startBed()};return b}),...lenses(),prismButton())}
 /* ---------- призма: one white beat goes in and fans out; where a star sits in the light is its voice.
    Red is bass, yellow drums, blue voice, with no borders between. Turn it with a finger. ---------- */
-let TURN=0,PACE=108,PHASE=0,WAVED=0,Q=null; // Q: where the second prism sits, in 0..1 of the screen
+let TURN=0,PACE=118,PHASE=0,WAVED=0,Q=null; // Q: where the second prism sits, in 0..1 of the screen
 const prismButton=()=>{const b=document.createElement('button');b.type='button';b.textContent='△';b.setAttribute('aria-label','Призма');b.className=mode==='prism'?'on':'';
   b.onclick=()=>{mode=mode==='prism'?'auto':'prism';stopBed();startBed()};return b};
 /* the second prism works only while the first one's light reaches it */
@@ -685,9 +703,14 @@ const inLight=s=>{const a=Math.atan2(s.y*h-PY(),s.x*w-PX())-TURN;return Math.ata
 function prism(){steps(()=>PACE,(B,x,bar,T,six,later)=>{
   const slow=PACE<=84,[root,...chord]=ROLL[bar%4];
   if(slow){if(x===0){B.kick(T,.2);chord.forEach(m=>B.pad(T,m,six*17,.04))}if(x===8)B.clap(T,.06);if(x%4===2)B.hiss(T,'highpass',9000,.012,.05)}
-  else{if(x===0||x===8)B.kick(T,.22);if(x%2===0)B.hiss(T,'highpass',9000,.015,.03)}
+  else if(PACE<=104){ // latin sway
+    if(x%8===0)B.kick(T,.28);if([3,6,11,14].includes(x))B.clap(T,.08);B.hiss(T,'highpass',9000,x%4===2?.035:.012,.03);if(x===0||x===6||x===12)B.bell(T,74,.03)}
+  else if(PACE<=135){ // cosmic disco, the home groove
+    if(x%4===0)B.kick(T,.32);if(x===4||x===12)B.clap(T,.1);if(x%4===2)B.hiss(T,'highpass',7500,.06,.14);else B.hiss(T,'highpass',9500,.012,.02);
+    if(x%2)B.soft(T,chord[(x>>1)%3]+12,six*.9,.018)}
+  else{if(x===0||x===10)B.kick(T,.34);if(x===4||x===12)B.clap(T,.12);B.hiss(T,'highpass',9000,x%2?.015:.035,.03)}
   /* the floor: the bass tune if the sky has one (steps plays it), else a root of its own */
-  if(x===0)B.sub(T,root,six*(slow?14:6),.22);
+  if(PACE>104&&PACE<=135){if(x%2===0)B.sub(T,root+(x%4?12:0),six*1.6,.2)}else if(x===0)B.sub(T,root,six*(slow?14:6),.22);
   const low=s=>B.note||pick([38,41,43,45,48,50],s.y),sing=(at,m,v)=>slow?B.pad(at,m,six*9,v*.9):B.soft(at,m,six*3,v);
   const far=Math.hypot(w,h)*.55;
   field().forEach(s=>{const along=onWhite(s);
@@ -722,7 +745,7 @@ function spectrum(){
   [0,1,2].forEach(i=>{const a=i*2.0944-1.5708;c[i?'lineTo':'moveTo'](Math.cos(a)*28,Math.sin(a)*28)});c.closePath();c.fill();c.stroke();c.restore()}
 /* the slider is the speed of light: the far end is c, and there is nothing past it */
 const boast=p=>p>=160?'c. Швидше нема. Ейнштейн сказав, ми перевірили бітом':
-  `${Math.round(p/1.6)}% c · `+(p<=84?'світло пригальмувало. Час на повільний танець':p<=112?'летимо з комфортом':p<=140?'Ейнштейн напрягся':'ще трохи, і ти вчорашній');
+  `${Math.round(p/1.6)}% c · `+(p<=84?'світло пригальмувало. Час на повільний танець':p<=104?'латина: світло виляє стегнами':p<=135?'космічний грув. Летимо':'Ейнштейн напрягся');
 const warp=()=>{PACE=+$('#pace input').value;$('#pace output').textContent=boast(PACE)};
 $('#pace input').oninput=warp;warp();
 {const el=$('#prism');let last=null;

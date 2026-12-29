@@ -104,34 +104,34 @@ function shape() {
   } catch (e) { log("shape fell: " + e); }
 }
 
-/* bass-maker: a ♪ rumor, two bars low in D minor pentatonic, leaving the high voice free to sing. No API call */
-const LOW = ["D,,", "F,,", "G,,", "A,,", "C,", "D,"];
-const CELLS = [[3, 1], [2, -1, 1], [1, 1, 2], [-1, 1, 2], [4], [1, -1, 1, 1], [3, -1]];  // eighths, each cell is four; minus is a rest
-const WARM = [0, 10, 20, 345];                                                           // red, the prism's colour of bass
+/* mood-maker: two ♪ gossips that belong together, a low bass line and the pads over it, four bars. No API call.
+   Each mood: tempo, four chords, their roots, bass bars in eighths (r is the root, o the octave) */
+const GROOVES = {
+  cosmos: { q: 118, chords: ["[DFA]", "[_B,DF]", "[F,A,C]", "[CEG]"], roots: ["D,,", "_B,,", "F,,", "C,"], bars: ["r z o z r z o z", "r r z o r z o z"], hue: 265 },
+  think:  { q: 74, chords: ["[DFAc]", "[G,_B,DF]", "[_B,DFA]", "[A,^CEG]"], roots: ["D,,", "G,,", "_B,,", "A,,"], bars: ["r6 r2", "r4 z2 r2"], hue: 210 },
+  latin:  { q: 98, chords: ["[DFA]", "[CEG]", "[_B,DF]", "[A,^CE]"], roots: ["D,,", "C,", "_B,,", "A,,"], bars: ["r3 r3 r2", "z3 r3 r2"], hue: 20 },
+  dance:  { q: 88, chords: ["[FAc]", "[DFA]", "[_B,DF]", "[CEG]"], roots: ["F,,", "D,,", "_B,,", "C,"], bars: ["r2 z2 r2 z2", "r3 r r2 z2"], hue: 45 }
+};
 
-function riff() {
-  let at = 0;
-  const cell = () => pick(CELLS).map(d => {
-    if (d < 0) return "z" + (d < -1 ? -d : "");
-    const note = LOW[at] + (d > 1 ? d : "");
-    at = Math.max(0, Math.min(LOW.length - 1, at + pick([-2, -1, 0, 1, 1, 2])));
-    return note;
-  }).join(" ");
-  const a = (at = 0, cell()), b = cell(), c = (at = 0, a), d = cell();   // the hook comes back, the answer changes
-  return `♪ |: ${a} ${b} | ${c} ${d} :|`;
+function post(p, text, hue, links) {
+  const r = new Record($app.findCollectionByNameOrId("gossips"));
+  r.set("text", text);
+  r.set("hue", hue);
+  r.set("source", "agent");
+  r.set("x", +p.lng);
+  r.set("y", +p.lat);
+  if (links) r.set("links", links);
+  $app.save(r);
+  log("tuned: " + text);
+  return r;
 }
 
 function tune() {
   try {
-    const p = spot(), text = riff();
-    const r = new Record($app.findCollectionByNameOrId("gossips"));
-    r.set("text", text);
-    r.set("hue", pick(WARM));
-    r.set("source", "agent");
-    r.set("x", +p.lng);
-    r.set("y", +p.lat);
-    $app.save(r);
-    log("tuned: " + text);
+    const p = spot(), m = GROOVES[pick(Object.keys(GROOVES))], shape = pick(m.bars);
+    const bar = root => shape.replace(/[ro]/g, c => c === "r" ? root : root.replace(",", ""));
+    const bass = post(p, `♪ Q:${m.q} |: ${m.roots.map(bar).join(" | ")} :|`, m.hue);
+    post({ lng: +p.lng + .004, lat: +p.lat + .003 }, `♪ Q:${m.q} |: ${m.chords.map(c => c + "8").join(" | ")} :|`, m.hue, [bass.id]);
   } catch (e) { log("tune fell: " + e); }
 }
 
