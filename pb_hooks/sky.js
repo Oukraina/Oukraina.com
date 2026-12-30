@@ -90,9 +90,9 @@ const form = () => {
   return `0.Oo:${["poly", "ring", "arc"][k]}:${k === 0 ? 3 + rn(5) : 2 + rn(4)}:${(.07 + Math.random() * .13).toFixed(2)}`;
 };
 
-function shape() {
+function shape(at) {
   try {
-    const p = spot(), text = form();
+    const p = at || spot(), text = form();
     const r = new Record($app.findCollectionByNameOrId("gossips"));
     r.set("text", text);
     r.set("hue", pick(HUES));
@@ -126,13 +126,39 @@ function post(p, text, hue, links) {
   return r;
 }
 
-function tune() {
+function tune(at) {
   try {
-    const p = spot(), m = GROOVES[pick(Object.keys(GROOVES))], shape = pick(m.bars);
+    const p = at || spot(), m = GROOVES[pick(Object.keys(GROOVES))], shape = pick(m.bars);
     const bar = root => shape.replace(/[ro]/g, c => c === "r" ? root : root.replace(",", ""));
     const bass = post(p, `♪ Q:${m.q} |: ${m.roots.map(bar).join(" | ")} :|`, m.hue);
     post({ lng: +p.lng + .004, lat: +p.lat + .003 }, `♪ Q:${m.q} |: ${m.chords.map(c => c + "8").join(" | ")} :|`, m.hue, [bass.id]);
   } catch (e) { log("tune fell: " + e); }
 }
 
-module.exports = { act, shape, tune };
+/* the travelling troupe: one town of the vertep's circle every half hour, so all 25 are visited
+   twice within a star's 21 hours. No API call. The list matches TOWNS in index.html */
+const TOWNS = [[49.23,28.47],[50.75,25.33],[48.46,35.05],[48.00,37.80],[50.25,28.66],[48.62,22.29],[47.84,35.14],[48.92,24.71],[50.45,30.52],
+  [48.51,32.26],[48.57,39.31],[49.84,24.03],[46.98,32.00],[46.48,30.73],[49.59,34.55],[50.62,26.25],[50.91,34.80],[49.55,25.59],[49.99,36.23],
+  [46.64,32.62],[49.42,26.99],[49.44,32.06],[48.29,25.94],[51.49,31.29],[44.95,34.10]];
+
+/* a two-bar carol of our own in D minor pentatonic, ending on a long note */
+const HIGH = ["A", "c", "d", "f", "g", "a"];
+function carol() {
+  let at = 2;
+  const note = len => { const n = HIGH[at] + len; at = Math.max(0, Math.min(HIGH.length - 1, at + pick([-2, -1, 1, 1, 2]))); return n; };
+  const cell = () => pick([[2, 1, 1], [1, 1, 2], [2, 2], [1, 1, 1, 1]]).map(d => note(d > 1 ? d : "")).join(" ");
+  const a = cell();
+  return `♪ |: ${a} ${cell()} | ${a} ${note(4)} :|`;
+}
+
+function visit() {
+  try {
+    const [lat, lng] = TOWNS[Math.floor(Date.now() / 18e5) % TOWNS.length];
+    const near = () => ({ lat: (lat + (Math.random() - .5) * .08).toFixed(3), lng: (lng + (Math.random() - .5) * .12).toFixed(3) });
+    tune(near());
+    post(near(), carol(), pick([200, 222, 272]));
+    shape(near());
+  } catch (e) { log("visit fell: " + e); }
+}
+
+module.exports = { act, shape, tune, visit };

@@ -617,12 +617,32 @@ function lofi(){let k=0;steps(76,(B,x,bar,T,six,later)=>{const [r,...ch]=RAIN[ba
   if(x%2===0)B.hiss(T,'highpass',7000,.025,.04);
   if(x===3||x===6||x===11||x===14){const F=field(),s=F[(k++*7)%F.length];B.soft(T,pick([62,65,67,69,72,74],s.y),six*5,.06);
     later(T-.3,()=>paint(300,u=>{const X=s.x*w,Y=s.y*h*u;c.strokeStyle=`hsla(${s.g.hue},80%,75%,.7)`;c.beginPath();c.moveTo(X,Y-26);c.lineTo(X,Y);c.stroke()}));later(T,()=>flare(s))}},.18)}
-/* фонк: the stars are cowbells, read from left to right; the 808 growls below */
-function phonk(){let k=0;const LINE={0:38,3:38,6:38,10:39,11:38};steps(130,(B,x,bar,T,six,later)=>{
-  if(x%4===0)B.kick(T,.38);if(x===4||x===12)B.clap(T);if(x%2===0)B.hiss(T,'highpass',8000,x%4?.06:.03,.05);
-  if(LINE[x])B.sub(T,LINE[x]+(bar%4===3&&x>8?5:0),six*2.6,.3);
-  if([0,2,3,6,8,10,11,14].includes(x)){const F=field().sort((a,b)=>a.x-b.x),s=F[k++%F.length];B.bell(T,pick([62,63,65,69,70,74],s.y));later(T,()=>flare(s,'gem'))}})}
-const ROLL=[[38,53,57,60],[43,53,59,62],[40,55,59,62],[45,55,61,64]];
+/* вертеп: Christmas deep bass played by the field, sixteen bars (about 40 seconds) in a place, then on to another regional
+   centre or Crimea, all of them in a shuffled circle, playing whatever tunes live there.
+   It travels only when you pick it; in the ∞ rotation it stays home */
+const TOWNS=[['Вінниця',49.23,28.47],['Луцьк',50.75,25.33],['Дніпро',48.46,35.05],['Донецьк',48.00,37.80],['Житомир',50.25,28.66],['Ужгород',48.62,22.29],
+  ['Запоріжжя',47.84,35.14],['Івано-Франківськ',48.92,24.71],['Київ',50.45,30.52],['Кропивницький',48.51,32.26],['Луганськ',48.57,39.31],['Львів',49.84,24.03],
+  ['Миколаїв',46.98,32.00],['Одеса',46.48,30.73],['Полтава',49.59,34.55],['Рівне',50.62,26.25],['Суми',50.91,34.80],['Тернопіль',49.55,25.59],['Харків',49.99,36.23],
+  ['Херсон',46.64,32.62],['Хмельницький',49.42,26.99],['Черкаси',49.44,32.06],['Чернівці',48.29,25.94],['Чернігів',51.49,31.29],['Сімферополь',44.95,34.10]];
+let DECK=[];
+function travel(){if(!DECK.length)DECK=[...TOWNS].sort(()=>Math.random()-.5);
+  const [name,lat,lng]=DECK.pop();GEO={lat,lng,d:1};placed=true;sel=[];mark=null;look();ask();announce('↗ вертеп: '+name)}
+function vertep(){const picked=mode!=='auto';let i=0,queue=[],at=0;
+  steps(98,(B,x,bar,T,six,later)=>{
+    /* sixteen bars here, then away; the last bar rolls up to the jump so you feel it coming */
+    if(picked&&x===0&&bar&&bar%16===0){queue=[];later(T,travel)}
+    if(picked&&bar%16===15&&(x%2===0||x>11))B.clap(T,.03+x*.007);
+    const root=[38,38,34,36][bar%4];
+    if(x===0||x===10)B.kick(T,.42);if(x===8)B.clap(T,.13);
+    /* sleigh bells */
+    B.hiss(T,'highpass',8200,x%4===2?.06:.022,.05);if(x%4===2)B.hiss(T+six*.3,'highpass',8800,.035,.04);
+    if(x===0)B.sub(T,root,six*9,.34);if(x===10)B.sub(T,root,six*5,.24,root+(bar%2?7:12));
+    /* the field is the drum machine: a star's side is its step; low in the sky it thumps, in the middle it claps, high it rings */
+    field().filter(s=>(s.x*16|0)===x).slice(0,3).forEach(s=>{
+      if(s.y>.55)B.kick(T,.22);else if(s.y>.4)B.clap(T,.07);else B.bell(T,pick([74,77,79,81,86],s.y+.25),.05);later(T,()=>flare(s,'gem'))});
+    /* the tunes of this place, one after another, as written */
+    if(x%2===0){if(!queue.length){const Q=tunes().filter(melody);if(Q.length){const g=Q[i++%Q.length],a=abc(g.text);queue=a.out.filter(e=>e.n!==undefined);queue.len=Math.max(1,Math.ceil(a.beats/8))*8;queue.g=g;at=0}}
+      if(queue.length){queue.filter(e=>e.at>=at&&e.at<at+1).forEach(e=>{const s=T+(e.at-at)*2*six,g=queue.g;B.soft(s,e.n,e.d*2*six*.9,.085);later(s,()=>g._b=performance.now())});if(++at>=queue.len)queue=[]}}},.08)}
 /* своє: no chords of ours. A pulse and one bass note; a star's side is its moment, its height its note,
    linked stars sound together, and the newest ♪ gossip, as written, is everyone's hook */
 function own(){const KEYS=[50,53,55,57,60,62,65,67];steps(96,(B,x,bar,T,six,later)=>{
@@ -653,7 +673,7 @@ function jersey(){const KICK=[0,4,8,11,14];steps(140,(B,x,bar,T,six,later)=>{con
     later(T,()=>paint(500,u=>{c.strokeStyle=`hsla(${dj.g.hue},100%,70%,${.8*(1-u)})`;c.lineWidth=10*(1-u)+1;c.beginPath();c.arc(dj.x*w,dj.y*h,u*Math.max(w,h)*.6,0,7);c.stroke()}))}
   if(x===4||x===12)B.clap(T);if(x%4===2)B.hiss(T,'highpass',8500,.05,.05);
   if(x===6||x===13){const s=F[(bar+x)%F.length];B.soft(T,pick([69,72,74,77,81],s.y),six*1.5,.045);later(T,()=>flare(s,'gem',300))}})}
-const PAT=[{name:'лофі',run:lofi},{name:'фонк',run:phonk},{name:'своє',run:own},{name:'дембоу',run:dembow},{name:'джерсі',run:jersey}];
+const PAT=[{name:'лофі',run:lofi},{name:'вертеп',run:vertep},{name:'своє',run:own},{name:'дембоу',run:dembow},{name:'джерсі',run:jersey}];
 const day=new Date(),feast=day.getMonth()===11&&day.getDate()>=19||!day.getMonth()&&day.getDate()<=19;
 if(feast)PAT[0]={name:'Щедрик',run:house};
 const tunes=()=>pool().filter(g=>TUNE.test(g.text));
