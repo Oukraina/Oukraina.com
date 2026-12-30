@@ -643,6 +643,8 @@ function vertep(){const picked=mode!=='auto';let i=0,queue=[],at=0;
     /* the tunes of this place, one after another, as written */
     if(x%2===0){if(!queue.length){const Q=tunes().filter(melody);if(Q.length){const g=Q[i++%Q.length],a=abc(g.text);queue=a.out.filter(e=>e.n!==undefined);queue.len=Math.max(1,Math.ceil(a.beats/8))*8;queue.g=g;at=0}}
       if(queue.length){queue.filter(e=>e.at>=at&&e.at<at+1).forEach(e=>{const s=T+(e.at-at)*2*six,g=queue.g;B.soft(s,e.n,e.d*2*six*.9,.085);later(s,()=>g._b=performance.now())});if(++at>=queue.len)queue=[]}}},.08)}
+/* sevenths that walk the circle of fifths: the prism, дембоу and others lean on them */
+const ROLL=[[38,53,57,60],[43,53,59,62],[40,55,59,62],[45,55,61,64]];
 /* своє: no chords of ours. A pulse and one bass note; a star's side is its moment, its height its note,
    linked stars sound together, and the newest ♪ gossip, as written, is everyone's hook */
 function own(){const KEYS=[50,53,55,57,60,62,65,67];steps(96,(B,x,bar,T,six,later)=>{
