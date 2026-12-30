@@ -217,6 +217,11 @@ function place(h){const m=(h||'').match(/^@(-?\d+(?:\.(\d+))?),(-?\d+(?:\.(\d+))
   GEO={lat:clamp(+m[1],90),lng:clamp(+m[3],180),d:Math.min(2,Math.max((m[2]||'').length,(m[4]||'').length))};return placed=true}
 const near=g=>Math.abs(g.x-GEO.lng)<=span()*1.5&&Math.abs(g.y-GEO.lat)<=span()*1.5;
 function look(){hn=0;ui()} // moving is only looking
+/* a gossip starting with @lat,lng is a link to that place: "@49.84,24.03 наші у Львові" */
+const portal=g=>{const m=g.text.match(/^\s*@\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*([\s\S]*)$/);
+  return m&&Math.abs(+m[1])<=90&&Math.abs(+m[2])<=180?{at:`@${m[1]},${m[2]}`,say:m[3].trim()}:null};
+/* fly there; the browser's back button brings you home again */
+function jump(d){sel=[];mark=null;ui();history.pushState(null,'',location.pathname+location.search+'#'+d.at);place(d.at);look();ask();announce('↗ '+d.at.slice(1))}
 function goTo(g){if(!near(g)){GEO={lat:g.y,lng:g.x,d:GEO.d};placed=true}}
 
 /* ---------- field ---------- */
@@ -314,7 +319,8 @@ function row(g,f,tap){
   const m=document.createElement('div');m.className='meta';
   const mins=Math.round((Date.now()-g.ts)/6e4);m.innerHTML='<span></span><span></span>';
   m.children[0].textContent=(g.source==='agent'?'✦ ':'')+`#${g.id.slice(-4)} · ${live(g)} ${T.n}${g.links.some(gone)?' · '+(UK?'відлуння':'echo'):''} · ${real(g)}`;m.children[1].textContent=mins<1?'now':mins<60?mins+'m':(mins/60).toFixed(1)+'h';
-  const t=document.createElement('div');t.className='txt'+(veil?' v':'');veil?t.textContent=enc(g.text):rich(t,g.text);
+  const t=document.createElement('div');t.className='txt'+(veil?' v':'');const to=!veil&&portal(g);veil?t.textContent=enc(g.text):rich(t,to?to.say:g.text);
+  if(to){const a=document.createElement('a');a.href='#'+to.at;a.textContent='↗ '+to.at.slice(1)+' ';a.onclick=e=>{e.preventDefault();e.stopPropagation();jump(to)};t.prepend(a)}
   d.append(m,t);if(tap){d.style.cursor='pointer';d.onclick=e=>{if(e.target.tagName!=='A')tap()}}return d;
 }
 let seenSel='',lst=false,wasL=false,want=location.hash.slice(1); // the gossip a link asks for
@@ -401,6 +407,7 @@ cv.addEventListener('pointerup',e=>{if(!pan)return;pan=null;if(moved){mark=null;
   mark=toF(e.clientX,e.clientY);const z=span();announce(`◌ ${(GEO.lat-mark.y*z).toFixed(3)}, ${(GEO.lng+mark.x*z).toFixed(3)}`);$('#txt').focus()});
 cv.addEventListener('pointercancel',()=>{drag=null;pan=null});
 cv.addEventListener('pointerup',()=>{if(!drag)return;const g=drag;drag=null;if(moved){announce(`◎ #${g.id.slice(-4)} nudged (view only)`);return}
+  const to=portal(g);if(to&&sel.includes(g.id))return jump(to); // the second tap on a link flies there
   sel=sel.includes(g.id)?sel.filter(i=>i!==g.id):[...sel,g.id];mark=null;ui()});
 
 /* ---------- living favicon ---------- */
@@ -439,7 +446,7 @@ const ridges=()=>{ // while the sky is dragged the rings just ride along
 /* names: the loudest first, never on top of each other */
 function names(){const got=[];c.save();c.textAlign='center';c.textBaseline='top';c.shadowColor='#070B16';c.shadowBlur=8;c.fillStyle='#E8EEF9';
   [...pk].sort((a,b)=>sel.includes(b.g.id)-sel.includes(a.g.id)).forEach(({g,v})=>{const p=toS(at(g));if(got.length>=14||cyph(g)||got.some(q=>Math.abs(q.x-p.x)<160&&Math.abs(q.y-p.y)<52))return;got.push(p);
-    const a=[...(veil?enc(g.text):g.text)],t=a.length>12?a.slice(0,11).join('')+'…':a.join(''),z=Math.min(19,11+v*1.6);
+    const to=!veil&&portal(g),a=[...(veil?enc(g.text):to?'↗ '+(to.say||to.at.slice(1)):g.text)],t=a.length>12?a.slice(0,11).join('')+'…':a.join(''),z=Math.min(19,11+v*1.6);
     c.font=`${z}px system-ui,'Noto Sans Egyptian Hieroglyphs','Noto Music','Noto Sans Symbols',sans-serif`;const m=c.measureText(t).width/2+6;c.fillText(t,Math.max(m,Math.min(w-m,p.x)),p.y+10)});c.restore()}
 
 /* ---------- чуток музики: a gossip starting with ♪ is a tune (a small part of ABC) ---------- */
@@ -929,7 +936,7 @@ function frame(now){
   c.restore();
   P.forEach(g=>{const q=S.get(g.id),on=sel.includes(g.id);
     c.globalAlpha=Math.min(1,Math.max(.35,(1-(Date.now()-g.ts)/W)/.3));
-    c.fillStyle=`hsl(${g.hue},85%,72%)`;const ch=!veil&&(TUNE.test(g.text)?'♪':glyph(g));
+    c.fillStyle=`hsl(${g.hue},85%,72%)`;const ch=!veil&&(TUNE.test(g.text)?'♪':portal(g)?'↗':glyph(g));
     if(ch){c.font="20px system-ui,'Noto Sans Egyptian Hieroglyphs','Noto Music','Noto Sans Symbols',sans-serif";c.textAlign='center';c.textBaseline='middle';c.fillText(ch,q.x,q.y)}
     else{c.beginPath();c.arc(q.x,q.y,on?5:4,0,7);c.fill()}
     if(now-g._b<2400){const a=(now-g._b)/2400;c.strokeStyle=`hsla(${g.hue},60%,70%,${(.5*(1-a)).toFixed(3)})`;c.lineWidth=1;c.beginPath();c.arc(q.x,q.y,8+a*70,0,7);c.stroke()}
