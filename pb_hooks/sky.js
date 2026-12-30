@@ -118,8 +118,8 @@ function post(p, text, hue, links) {
   r.set("text", text);
   r.set("hue", hue);
   r.set("source", "agent");
-  r.set("x", +p.lng);
-  r.set("y", +p.lat);
+  r.set("x", +(+p.lng).toFixed(3));   // three decimals: no floating tails like .572000000000003
+  r.set("y", +(+p.lat).toFixed(3));
   if (links) r.set("links", links);
   $app.save(r);
   log("tuned: " + text);
