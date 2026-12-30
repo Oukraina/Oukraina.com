@@ -107,10 +107,10 @@ function shape(at) {
 /* mood-maker: two ♪ gossips that belong together, a low bass line and the pads over it, four bars. No API call.
    Each mood: tempo, four chords, their roots, bass bars in eighths (r is the root, o the octave) */
 const GROOVES = {
-  cosmos: { q: 118, chords: ["[DFA]", "[_B,DF]", "[F,A,C]", "[CEG]"], roots: ["D,,", "_B,,", "F,,", "C,"], bars: ["r z o z r z o z", "r r z o r z o z"], hue: 265 },
+  cosmos: { q: 118, chords: ["[DFA]", "[_B,DF]", "[F,A,C]", "[CEG]"], roots: ["D,,", "_B,,", "F,,", "C,"], bars: ["r2 z2 o2 z2", "r3 o r4"], hue: 265 },
   think:  { q: 74, chords: ["[DFAc]", "[G,_B,DF]", "[_B,DFA]", "[A,^CEG]"], roots: ["D,,", "G,,", "_B,,", "A,,"], bars: ["r6 r2", "r4 z2 r2"], hue: 210 },
   latin:  { q: 98, chords: ["[DFA]", "[CEG]", "[_B,DF]", "[A,^CE]"], roots: ["D,,", "C,", "_B,,", "A,,"], bars: ["r3 r3 r2", "z3 r3 r2"], hue: 20 },
-  dance:  { q: 88, chords: ["[FAc]", "[DFA]", "[_B,DF]", "[CEG]"], roots: ["F,,", "D,,", "_B,,", "C,"], bars: ["r2 z2 r2 z2", "r3 r r2 z2"], hue: 45 }
+  dance:  { q: 88, chords: ["[FAc]", "[DFA]", "[_B,DF]", "[CEG]"], roots: ["F,,", "D,,", "_B,,", "C,"], bars: ["r2 z2 r2 z2", "r3 r r4"], hue: 45 }
 };
 
 function post(p, text, hue, links) {
@@ -130,8 +130,8 @@ function tune(at) {
   try {
     const p = at || spot(), m = GROOVES[pick(Object.keys(GROOVES))], shape = pick(m.bars);
     const bar = root => shape.replace(/[ro]/g, c => c === "r" ? root : root.replace(",", ""));
-    const bass = post(p, `♪ Q:${m.q} |: ${m.roots.map(bar).join(" | ")} :|`, m.hue);
-    post({ lng: +p.lng + .004, lat: +p.lat + .003 }, `♪ Q:${m.q} |: ${m.chords.map(c => c + "8").join(" | ")} :|`, m.hue, [bass.id]);
+    const bass = post(p, `♪ Q:${m.q}|:${m.roots.map(r => bar(r).replace(/ /g, "")).join("|")}:|`, m.hue);
+    post({ lng: +p.lng + .004, lat: +p.lat + .003 }, `♪ Q:${m.q}|:${m.chords.map(c => c + "8").join("|")}:|`, m.hue, [bass.id]);
   } catch (e) { log("tune fell: " + e); }
 }
 
@@ -153,7 +153,9 @@ function carol() {
 
 function visit() {
   try {
-    const [lat, lng] = TOWNS[Math.floor(Date.now() / 18e5) % TOWNS.length];
+    const seen = $app.store().get("town"), turn = typeof seen === "number" ? seen + 1 : Math.floor(Date.now() / 18e5);
+    $app.store().set("town", turn);
+    const [lat, lng] = TOWNS[turn % TOWNS.length];
     const near = () => ({ lat: (lat + (Math.random() - .5) * .08).toFixed(3), lng: (lng + (Math.random() - .5) * .12).toFixed(3) });
     tune(near());
     post(near(), carol(), pick([200, 222, 272]));

@@ -11,7 +11,7 @@ you may have overheard it in a commit message, a recipe, a setlist, a post. read
 make one collection and call it gossips. it points at itself.
 
 id      (automatic)
-text    (up to 140 characters)
+text    (up to 64 characters)
 hue     (0 to 360)
 source  (N/A (i.e. a cat) | human(needs confirm) | agent)
 links   (other gossips, many)
