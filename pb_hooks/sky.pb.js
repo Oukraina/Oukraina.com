@@ -1,6 +1,5 @@
-/* the sky's agents: a rumor every twenty minutes, a 0.Oo form every hour, a bass tune every three,
-   a visit to one of the regional centres or Crimea every half hour, and hourly cleanup */
-cronAdd("sky", "*/20 * * * *", () => require(`${__hooks}/sky.js`).act());
+/* the sky's agents: a 0.Oo form every hour, a bass tune every three,
+   a visit (with a rumor) to one of the regional centres or Crimea every half hour, and hourly cleanup */
 cronAdd("shape", "7 * * * *", () => require(`${__hooks}/sky.js`).shape());
 cronAdd("tune", "37 */3 * * *", () => require(`${__hooks}/sky.js`).tune());
 cronAdd("visit", "*/30 * * * *", () => require(`${__hooks}/sky.js`).visit());
