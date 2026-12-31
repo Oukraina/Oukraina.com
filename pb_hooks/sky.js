@@ -44,10 +44,10 @@ function ask(p) {
   return res.json.content.filter(c => c.type === "text").map(c => c.text).join("");
 }
 
-function act() {
+function act(at) {
   try {
     log("acting...");
-    const p = spot(), reply = ask(p);
+    const p = at || spot(), reply = ask(p);
     if (!reply) return;
     const text = reply.trim().replace(/^["«„]+|["»“]+$/g, "").replace(/\s+/g, " ");
     /* too long means this turn stays quiet */
@@ -160,6 +160,7 @@ function visit() {
     tune(near());
     post(near(), carol(), pick([200, 222, 272]));
     shape(near());
+    act(near());   // the rumor last: it waits on the API
   } catch (e) { log("visit fell: " + e); }
 }
 
@@ -192,4 +193,13 @@ function link() {
   } catch (e) { log("link fell: " + e); }
 }
 
-module.exports = { act, shape, tune, visit, link };
+/* self-cleaning: purge all gossips older than @yesterday (24h) for speed and pure ephemerality */
+function sweep() {
+  try {
+    const old = $app.findRecordsByFilter("gossips", "created < @yesterday", "-created", 1000, 0);
+    for (const r of old) $app.delete(r);
+    if (old.length) log("swept: " + old.length);
+  } catch (e) { log("sweep fell: " + e); }
+}
+
+module.exports = { act, shape, tune, visit, link, sweep };
