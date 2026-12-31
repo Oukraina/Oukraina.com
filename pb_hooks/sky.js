@@ -17,7 +17,7 @@ function spot() {
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
-const prompt = p => `Write one ${pick(MOODS)} fictional micro-rumor (чутка) for a map pin at ${p.lat}, ${p.lng}, in that place's local language. Invent a harmless, whimsical everyday detail. Shape it as ${pick(SHAPES)}. Never open with "Кажуть" or any "they say" phrase. No alarms, no surnames, under 55 chars.`;
+const prompt = p => `Write one ${pick(MOODS)} fictional micro-rumor (чутка) for a map pin at ${p.lat}, ${p.lng}, in Ukrainian. Invent a harmless, whimsical everyday detail. Shape it as ${pick(SHAPES)}. No alarms, no surnames, under 55 chars.`;
 
 const log = m => {
   try { console.log("sky: " + m); } catch (e) {}
