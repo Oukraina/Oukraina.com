@@ -204,7 +204,7 @@ setTimeout(()=>armed=true,3500);
 let ht,hi=0,busy=false;const calm=()=>[T.tag,T.hint][hi];$('#hint').textContent=calm();
 const announce=m=>{const e=$('#hint');busy=true;e.textContent=m;e.style.color='rgba(236,241,250,.95)';clearTimeout(ht);ht=setTimeout(()=>{busy=false;e.textContent=calm();e.style.color=''},9000)};
 setInterval(()=>{if(!busy){hi=1-hi;$('#hint').textContent=calm()}},8000);
-const xy=p=>`(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`;$('#txt').placeholder=T.ph;
+$('#txt').placeholder=T.ph;
 
 /* ---------- earth: every gossip has a place, x is lng and y is lat; the sky is a window on it ---------- */
 let KNOT=null; // a link precise enough to be an address
@@ -245,17 +245,11 @@ const stage=n=>n<2?0:n<6?1:2;
 const enc=t=>[...new TextEncoder().encode(t)].map(b=>[6,4,2,0].map(s=>'0.Oo'[(b>>s)&3]).join('')).join(' ');
 const SG=window.Intl&&Intl.Segmenter?new Intl.Segmenter():null;
 const glyph=g=>{if(g._ch===undefined){const t=g.text.trim(),a=SG?[...SG.segment(t)].map(x=>x.segment):Array.from(t);g._ch=a.length===1?a[0]:null}return g._ch};
-/* a whisper: an agent gossip starting with "." is drawn as faint text on the background, no star */
-const whisper=g=>g.source==='agent'&&g.text.startsWith('.');
-/* a sun or a moon: an agent gossip starting with ☼ or ☾ gets its own form */
-const celestial=g=>{if(g._cs===undefined){const t=g.text.trim();g._cs=g.source==='agent'?(t[0]==='☼'?'sun':t[0]==='☾'?'moon':null):null}return g._cs};
 const wrap=(t,n)=>{const o=[];let l='';t.split(' ').forEach(w=>{if((l+' '+w).trim().length>n){o.push(l);l=w}else l=(l+' '+w).trim()});o.push(l);return o};
-const door=t=>/https?:\/\//.test(t||'');
 function rich(el,t){t.split(/(https?:\/\/[^\s]+)/).forEach(s=>{if(/^https?:\/\//.test(s)){const a=document.createElement('a');a.href=s;a.target='_blank';a.rel='noopener noreferrer';a.textContent=s.replace(/^https?:\/\//,'');el.appendChild(a)}else el.appendChild(document.createTextNode(s))})}
 
 /* ---------- sound: hue is a step on the circle of fifths, every star a dominant 7th ---------- */
-let A=null;
-const ac=()=>{if(!snd)return null;if(!A){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;A=new C()}if(A.state==='suspended')A.resume();return A};
+const ac=()=>{if(!snd)return null;const C=window.AudioContext||window.webkitAudioContext;if(!mus&&!C)return null;mus=mus||new C();if(mus.state==='suspended')mus.resume();return mus};
 const root=hh=>(Math.round(((hh%360)+360)%360/30)%12*7)%12,mf=m=>440*2**((m-69)/12);
 function chord(r,sh,b,gap,dur,gn){const a=ac();if(!a)return;const t=a.currentTime+.01;sh.forEach((iv,i)=>{const o=a.createOscillator(),g=a.createGain();o.type=i?'sine':'triangle';o.frequency.value=mf(b+r+iv);g.gain.setValueAtTime(1e-4,t+i*gap);g.gain.exponentialRampToValueAtTime(gn,t+i*gap+.03);g.gain.exponentialRampToValueAtTime(1e-4,t+i*gap+dur);o.connect(g).connect(a.destination);o.start(t+i*gap);o.stop(t+i*gap+dur+.05)})}
 const hum=hh=>chord(root(hh),[0,4,7,10],48,.07,1.6,.07);
@@ -507,15 +501,9 @@ const WALK=[[7,3,7,10],[3,4,7,11],[10,4,7,11],[5,4,7,9]]; // Gm7 Ebmaj7 Bbmaj7 F
 const HOOK=[[0,2,70],[3,1,69],[4,2,70],[6,2,67]];
 function stopBed(){clearTimeout(bedT);clearTimeout(turnT);$('#mx').hidden=true;$('#prism').hidden=$('#prism2').hidden=$('#pace').hidden=$('#beam').hidden=true;FX=[];$('#amb').classList.remove('on');if(bed){const b=bed;bed=null;b.gain.setTargetAtTime(0,mus.currentTime,.4);setTimeout(()=>b.disconnect(),2500)}}
 function house(){
-  mus=mus||new (window.AudioContext||window.webkitAudioContext)();mus.resume();bed=room(.8);$('#amb').classList.add('on');
-  const out=bed,beat=60/122,six=beat/4,len=beat*4;let n=0,t=mus.currentTime+.1;
+  const B=band(),out=B.out,beat=60/122,six=beat/4,len=beat*4;let n=0,t=mus.currentTime+.1;
   /* the deck: piano through a filter, everything melodic breathes under the kick */
   const pump=mus.createGain(),sweep=mus.createBiquadFilter();sweep.type='lowpass';sweep.frequency.value=3200;sweep.connect(pump);pump.connect(out);
-  const noise=mus.createBuffer(1,mus.sampleRate,mus.sampleRate),nd=noise.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-  const hit=(at,type,freq,vol,fall)=>{const src=mus.createBufferSource(),f=mus.createBiquadFilter(),v=mus.createGain();src.buffer=noise;f.type=type;f.frequency.value=freq;
-    v.gain.setValueAtTime(vol,at);v.gain.exponentialRampToValueAtTime(.001,at+fall);src.connect(f);f.connect(v);v.connect(out);src.start(at,Math.random()*.5);src.stop(at+fall)};
-  const kick=at=>{const o=mus.createOscillator(),v=mus.createGain();o.frequency.setValueAtTime(140,at);o.frequency.exponentialRampToValueAtTime(45,at+.12);
-    v.gain.setValueAtTime(.55,at);v.gain.exponentialRampToValueAtTime(.001,at+.3);o.connect(v);v.connect(out);o.start(at);o.stop(at+.32)};
   const bar=()=>{if(bed!==out)return;t=Math.max(t,mus.currentTime+.05);
     /* eight-bar scenes: intro once, then groove, clap, hook, breakdown, drop, round and round */
     const sc=n<8?0:1+((n-8)/8|0)%5,last=n%8===7,drums=sc!==0&&sc!==4;
@@ -526,11 +514,11 @@ function house(){
     const R=bassTune();
     if(R){const pos=(n*8)%(R.len/2);R.N.filter(e=>e.at>=pos&&e.at<pos+8).forEach(e=>tone(sweep,'triangle',hz(e.n),t+(e.at-pos)*beat/2,e.d*beat*.45,.22,.008,.12,700))}
     for(let b=0;b<4;b++){const at=t+b*beat;
-      if(drums&&!(last&&b===3)){kick(at);pump.gain.setValueAtTime(.35,at);pump.gain.linearRampToValueAtTime(1,at+beat*.7)}else pump.gain.setValueAtTime(1,at);
-      hit(at+beat/2,'highpass',8000,sc===4?.04:.11,.07);
-      if(drums&&sc>1&&b%2)hit(at,'bandpass',1500,.22,.16);
+      if(drums&&!(last&&b===3)){B.kick(at,.32);pump.gain.setValueAtTime(.35,at);pump.gain.linearRampToValueAtTime(1,at+beat*.7)}else pump.gain.setValueAtTime(1,at);
+      B.hiss(at+beat/2,'highpass',8000,sc===4?.04:.11,.07);
+      if(drums&&sc>1&&b%2)B.hiss(at,'bandpass',1500,.22,.16);
       if(drums&&!R)tone(sweep,'triangle',hz(low+(b===3?12:0)),at+beat/2,beat*.3,.2,.008,.12,700)}
-    if(last)[8,10,12,13,14,15].forEach(x=>hit(t+x*six,'bandpass',1800,.05+x*.008,.08));
+    if(last)[8,10,12,13,14,15].forEach(x=>B.hiss(t+x*six,'bandpass',1800,.05+x*.008,.08));
     /* house piano: short syncopated chords */
     (sc===4?[0,6]:n%16<8?[0,3,6,10,12]:[2,5,8,11,14]).forEach(x=>chord.forEach(m=>keys(sweep,m,t+x*six,sc===4?beat*1.5:six*1.4,.04)));
     if(sc>=3)HOOK.forEach(([x,d,m])=>[0,8].forEach(k=>keys(sweep,m+(sc===5&&k?12:0),t+(x+k)*six,d*six*.9,.07)));
@@ -702,9 +690,7 @@ function join(out,{N,L},T,unit,key,vol,from=0,loop=false){if(!N.length)return;
 /* one talk at a time, taking turns; a long one carries on where it stopped */
 function converse(out,T,unit,key,vol,turn){const Q=talks();if(!Q.length)return;const p=phrase(Q[turn%Q.length]);
   join(out,p,T,unit,key,vol,p.L>64?(Math.floor(turn/Q.length)*64)%(Math.ceil(p.L/64)*64):0)}
-function open9(){mus=mus||new (window.AudioContext||window.webkitAudioContext)();mus.resume();bed=room(.8);$('#amb').classList.add('on');return bed}
 const snap=(m,key)=>m+([0,-1,1,-2,2,-3,3].find(d=>key.includes((m+d+120)%12))||0);
-const seedOf=str=>{let v=2166136261;for(const c of str)v=Math.imul(v^c.charCodeAt(0),16777619);return v>>>0};
 function startBed(){
   const i=mode==='auto'?cur%PAT.length:mode;
   if(mode==='prism')prism();else PAT[i].run();
@@ -798,20 +784,25 @@ const BASS='fretless_bass'; // or synth_bass_1, synth_bass_2, electric_bass_fing
 let sf=null,sfBus=null;
 function sampled(){if(sfBus)return;sfBus=mus.createGain();
   import('https://esm.sh/smplr@1.3.0').then(async({Soundfont})=>{const i=Soundfont(mus,{instrument:BASS,destination:sfBus});await i.ready;sf=i}).catch(()=>{sfBus=null})} // offline: try again next time
-function prism(){let Z=-1,from=0,TH=[],key=0,A='',known=null;steps(()=>PACE,(B,x,bar,T,six,later)=>{
+/* the prism's voices, dressed once: nothing above E4, bass and accents from the samples when they are here */
+const low9=m=>{while(m>64)m-=12;return m};
+function dress(B){sampled();sfBus?.disconnect();sfBus?.connect(B.out);
+  const V={...B};
+  for(const v of ['soft','bell','air','pad'])V[v]=(t,m,...r)=>B[v](t,low9(m),...r);
+  for(const v of ['sub','accent'])V[v]=(t,m,dur,g=.3,...r)=>{if(!sf)return B[v](t,m,dur,g,...r);
+    if(v==='sub'&&B.note!=null)return; // a ♪ bass tune already has the floor
+    sf.start({note:m,time:t,duration:dur,velocity:Math.round(Math.max(35,Math.min(127,g*330)))})};
+  return V}
+function prism(){let V=null,Z=-1,from=0,TH=[],key=0,A='',known=null;steps(()=>PACE,(B,x,bar,T,six,later)=>{
   const z=zone(),far=Math.hypot(w,h)*.55;
   /* nothing squeals: any note above E4 comes down by octaves */
-  if(!B.low9){
-    sampled();sfBus?.disconnect();sfBus?.connect(B.out);
-    for(const v of ['sub','accent']){const own=B[v];B[v]=(t,m,dur,g=.3,...r)=>{if(!sf)return own(t,m,dur,g,...r);
-      if(v==='sub'&&B.note!=null)return; // a ♪ bass tune already has the floor
-      sf.start({note:m,time:t,duration:dur,velocity:Math.round(Math.max(35,Math.min(127,g*330)))})}}B.low9=m=>{while(m>64)m-=12;return m};for(const v of ['soft','bell','air','pad']){const f=B[v];B[v]=(t,m,...r)=>f(t,B.low9(m),...r)}}
+  V=V||dress(B);
   if(z!==Z){Z=z;TH=[]}
   if(!A||bar-from>=A.length*4){A=arc(field());from=bar}
   /* a gossip just born is heard at once, past the filter, and calls the build closer */
   const born=known?field().filter(s=>!known.has(s.g.id)&&Date.now()-s.g.ts<3e4):[];
   known=known||new Set();field().forEach(s=>known.add(s.g.id));
-  born.forEach(s=>{keys(B.out.dry,B.low9(60+key+step9(z,deg(s))),T,1.4,.14);later(T,()=>flare(s,'gem'));
+  born.forEach(s=>{keys(B.out.dry,low9(60+key+step9(z,deg(s))),T,1.4,.14);later(T,()=>flare(s,'gem'));
     const to=A.indexOf('b');if(to>(bar-from)/4+1)from=bar-bar%4+4-to*4});
   const at=Math.max(0,bar-from),p=at/4|0,M=[...A].map(k=>GENTLE[z]?.[k]||k),sec=M[p],ph=at%4;let a=p,e9=p;while(M[a-1]===sec)a--;while(M[e9+1]===sec)e9++;
   const prog=Math.min(1,((at-a*4)*16+x)/((e9-a+1)*64)),quiet=sec==='i'||sec==='m',turn=ph===3&&p===e9&&x>=12,outro=sec==='i'&&p>A.length/2;
@@ -825,25 +816,25 @@ function prism(){let Z=-1,from=0,TH=[],key=0,A='',known=null;steps(()=>PACE,(B,x
   if(B.note!=null)key=B.note%12; // a ♪ bass tune leads the key
   const base=(TH.find(Boolean)||{d:0}).d%SCALE[z].length,root=36+(key+step9(z,base))%12,chord=[0,2,4].map(i=>55+(key+step9(z,base+i))%12);
   /* the form shapes the drums: none in intro and mystery, the kick steps back before the drop */
-  const K={...B,own:(...a)=>B.clap(...a),kick:(...a)=>{if(!quiet&&!(sec==='b'&&p===e9&&ph===3)&&!(ph===3&&x>=14))B.kick(...a)},
-    hiss:(...a)=>{if(a[1]==='highpass')a[3]*=.45;if(!(x%2&&a[1]==='highpass'&&Math.random()>.78))B.hiss(...a)},clap:(...a)=>{if(!quiet)B.clap(...a)},sub:(...a)=>{if(sec!=='m')B.sub(...a)}};
-  if(sec==='d'&&z>2&&x%4===2)B.accent(T,root,six*1.6,.24);
+  const K={...V,note:B.note,own:(...a)=>B.clap(...a),kick:(...a)=>{if(!quiet&&!(sec==='b'&&p===e9&&ph===3)&&!(ph===3&&x>=14))B.kick(...a)},
+    hiss:(...a)=>{if(a[1]==='highpass')a[3]*=.45;if(!(x%2&&a[1]==='highpass'&&Math.random()>.78))B.hiss(...a)},clap:(...a)=>{if(!quiet)B.clap(...a)},sub:(...a)=>{if(sec!=='m')V.sub(...a)}};
+  if(sec==='d'&&z>2&&x%4===2)V.accent(T,root,six*1.6,.24);
   if(!quiet&&z>0&&ph===3&&x>12&&(turn||x%2))B.clap(T,.03+(x-12)*(turn?.025:.01)); // B closes the phrase
   if(sec==='b'){if(x%(prog<.5?4:prog<.8?2:1)===0)B.clap(T,.02+prog*.08);B.hiss(T,'bandpass',400+prog*3000,.01+prog*.03,six,3)}
   if(sec==='d'&&x===0&&at%4===0)B.hiss(T,'highpass',4000,.045,.9);
   const i=bar%2*16+x,e=TH[i];
   if(e&&!(sec==='m'&&i%8>3&&z!==0)&&!(sec==='i'&&i%4)){const n=60+key+step9(z,e.d)+(ph===1&&i%4?7:0),v=quiet?.025:.04;
-    if(z===0)B.air(T,n,six*14,v);else if(z===3||z===6)B.bell(T,n,v*.8);else B.soft(T,n,six*[0,3,1.5,0,1.2,1.8][z],v);
-    if(sec==='m'||z===2)[3,6].forEach((d,k)=>B.soft(T+d*six,n+(sec==='m'?12:0),six*2,v*.4/(k+1))); // echo
-    if(sec==='d')B.soft(T,B.low9(n)-12,six*1.8,v*.9);
+    if(z===0)V.air(T,n,six*14,v);else if(z===3||z===6)V.bell(T,n,v*.8);else V.soft(T,n,six*[0,3,1.5,0,1.2,1.8][z],v);
+    if(sec==='m'||z===2)[3,6].forEach((d,k)=>V.soft(T+d*six,n+(sec==='m'?12:0),six*2,v*.4/(k+1))); // echo
+    if(sec==='d')V.soft(T,low9(n)-12,six*1.8,v*.9);
     later(T,()=>flare(e.s))}
-  if(sec==='m'&&x===0&&at%2===0)chord.forEach(m=>B.pad(T,m,six*30,.025));
+  if(sec==='m'&&x===0&&at%2===0)chord.forEach(m=>V.pad(T,m,six*30,.025));
   const k={B:K,x,bar,T,six,later,root,chord,F:[],
     low:s=>B.note||36+(key+step9(z,deg(s)%5))%12,high:s=>60+key+step9(z,deg(s)),
     hit:(s,at=T)=>later(at,()=>flare(s))};
   field().forEach(s=>{const along=onWhite(s);
     /* white is every voice at once, at any speed */
-    if(along){if((along/far*16|0)%16===x){B.accent(T,k.low(s),six*4,.22);B.clap(T,.07);B.soft(T,k.high(s),six*4,.07);later(T,()=>flare(s,'gem'))}return}
+    if(along){if((along/far*16|0)%16===x){V.accent(T,k.low(s),six*4,.22);B.clap(T,.07);V.soft(T,k.high(s),six*4,.07);later(T,()=>flare(s,'gem'))}return}
     const u=inLight(s);if(u<0||u>1)return;
     k.F.push({s,u,due:(Math.hypot(s.x*w-PX(),s.y*h-PY())/far*16|0)%16,bass:Math.min(1,Math.max(0,1-u*2)*1.6),drum:Math.min(1,(1-Math.abs(u*2-1))*1.6),voice:Math.min(1,Math.max(0,u*2-1)*1.6)})});
   ZONES[zone()].play(k)},.12);
