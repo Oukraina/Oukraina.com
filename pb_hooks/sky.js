@@ -106,12 +106,18 @@ function shape(at) {
 
 /* mood-maker: two ♪ gossips that belong together, a low bass line and the pads over it, four bars. No API call.
    Each mood: tempo, four chords, their roots, bass bars in eighths (r is the root, o the octave) */
+/* a mood is its bass rhythms and a colour; key and chords are drawn anew every time */
 const GROOVES = {
-  cosmos: { q: 118, chords: ["[DFA]", "[_B,DF]", "[F,A,C]", "[CEG]"], roots: ["D,,", "_B,,", "F,,", "C,"], bars: ["r2 z2 o2 z2", "r3 o r4"], hue: 265 },
-  think:  { q: 74, chords: ["[DFAc]", "[G,_B,DF]", "[_B,DFA]", "[A,^CEG]"], roots: ["D,,", "G,,", "_B,,", "A,,"], bars: ["r6 r2", "r4 z2 r2"], hue: 210 },
-  latin:  { q: 98, chords: ["[DFA]", "[CEG]", "[_B,DF]", "[A,^CE]"], roots: ["D,,", "C,", "_B,,", "A,,"], bars: ["r3 r3 r2", "z3 r3 r2"], hue: 20 },
-  dance:  { q: 88, chords: ["[FAc]", "[DFA]", "[_B,DF]", "[CEG]"], roots: ["F,,", "D,,", "_B,,", "C,"], bars: ["r2 z2 r2 z2", "r3 r r4"], hue: 45 }
+  cosmos: { bars: ["r2 z2 o2 z2", "r3 o r4", "z2 r2 z2 o2", "r r o r r r o2", "r6 f2"], hue: 265 },
+  think:  { bars: ["r6 r2", "r4 z2 r2", "r8", "r4 f4", "z2 r4 o2"], hue: 210 },
+  latin:  { bars: ["r3 r3 r2", "z3 r3 r2", "r3 f3 o2", "r z r2 z f o2", "z3 f z2 r2"], hue: 20 },
+  dance:  { bars: ["r2 z2 r2 z2", "r3 r r4", "z r z r z o z r", "r2 o r z r f2", "r3 r3 o2"], hue: 45 }
 };
+/* chords as steps above the tonic: a capital is a major chord, m a minor one */
+const WAYS = ["0m 8 3 10", "0m 10 8 7", "0m 5m 8 7", "0m 3 10 5m", "3 0m 8 10", "0m 0m 8 10", "0m 5 0m 10", "0m 1 0m 10", "8 10 0m 0m", "0m 7m 8 5m"];
+const ABC = ["C", "^C", "D", "_E", "E", "F", "^F", "G", "_A", "A", "_B", "B"];
+/* a midi number written the ABC way */
+const spell = m => m >= 72 ? ABC[m % 12].toLowerCase() : ABC[m % 12] + (m < 48 ? ",," : m < 60 ? "," : "");
 
 function post(p, text, hue, links) {
   const r = new Record($app.findCollectionByNameOrId("gossips"));
@@ -128,10 +134,18 @@ function post(p, text, hue, links) {
 
 function tune(at) {
   try {
-    const p = at || spot(), m = GROOVES[pick(Object.keys(GROOVES))], shape = pick(m.bars);
-    const bar = root => shape.replace(/[ro]/g, c => c === "r" ? root : root.replace(",", ""));
-    const bass = post(p, `♪ Q:${m.q}|:${m.roots.map(r => bar(r).replace(/ /g, "")).join("|")}:|`, m.hue);
-    post({ lng: +p.lng + .004, lat: +p.lat + .003 }, `♪ Q:${m.q}|:${m.chords.map(c => c + "8").join("|")}:|`, m.hue, [bass.id]);
+    const p = at || spot(), m = GROOVES[pick(Object.keys(GROOVES))], key = rn(12);
+    const way = pick(WAYS).split(" ").map(c => ({ pc: (key + parseInt(c, 10)) % 12, minor: c.endsWith("m") }));
+    /* one rhythm for three bars, sometimes another to turn the phrase */
+    const main = pick(m.bars), turn = pick(m.bars);
+    const line = way.map((c, i) => (i === 3 ? turn : main).split(" ").map(t => {
+      if (t[0] === "z") return t;
+      const low = 36 + c.pc;
+      return spell(low + (t[0] === "o" ? 12 : t[0] === "f" ? 7 : 0)) + t.slice(1);
+    }).join(""));
+    const bass = post(p, `♪ |:${line.join("|")}:|`, m.hue);
+    const chords = way.map(c => { const r = 55 + (c.pc + 5) % 12; return "[" + [0, c.minor ? 3 : 4, 7].map(i => spell(r + i)).join("") + "]8"; });
+    post({ lng: +p.lng + .004, lat: +p.lat + .003 }, `♪ |:${chords.join("|")}:|`, m.hue, [bass.id]);
   } catch (e) { log("tune fell: " + e); }
 }
 
@@ -160,6 +174,8 @@ function visit() {
     tune(near());
     post(near(), carol(), pick([200, 222, 272]));
     shape(near());
+    paint(near());
+    sketch([lat, lng]);
     act(near());   // the rumor last: it waits on the API
   } catch (e) { log("visit fell: " + e); }
 }
@@ -202,4 +218,45 @@ function sweep() {
   } catch (e) { log("sweep fell: " + e); }
 }
 
-module.exports = { act, shape, tune, visit, link, sweep };
+/* the sower: a few single signs strewn wide around a town, by the season and the hour. No threads, no API call */
+const SEASONS = [["⛄", "❄️", "🎄", "🧣", "🍊"], ["🌷", "🐝", "🌱", "🐦", "🌸"], ["🌻", "🍉", "🦋", "🍒", "⛵"], ["🍁", "🍄", "🌰", "🍎", "☔"]];
+const HOURS = { morning: ["🌅", "🐓", "☕"], day: ["🌞", "🎈", "🪁"], evening: ["🌇", "🔥", "🎻"], night: ["🌝", "🦉", "✨"] };
+
+function paint(at) {
+  try {
+    const p = at || spot(), now = new Date(Date.now() + 2 * 36e5), h = now.getUTCHours();
+    const season = SEASONS[Math.floor(((now.getUTCMonth() + 1) % 12) / 3)];
+    const hour = HOURS[h < 5 || h >= 22 ? "night" : h < 11 ? "morning" : h < 17 ? "day" : "evening"];
+    /* one sign tells the time, two tell the season */
+    const first = rn(season.length), signs = [pick(hour), season[first], season[(first + 1 + rn(season.length - 1)) % season.length]];
+    signs.forEach((sign, i) => {
+      const a = i * 2.1 + Math.random(), r = .5 + Math.random() * .5;
+      post({ lat: +p.lat + Math.sin(a) * r * .045, lng: +p.lng + Math.cos(a) * r * .075 }, sign, rn(360));
+    });
+  } catch (e) { log("paint fell: " + e); }
+}
+
+/* the constellation: out past the town's lights, a figure of small signs threaded one to the next */
+const BRUSHES = [["✦", "✧", "⋆", "·"], ["❀", "✿", "❁", "✾"], ["❄", "❅", "❆", "∘"], ["☼", "☽", "✺", "°"], ["◇", "◈", "○", "•"]];
+/* each figure gives the i-th of n points, about -1..1 both ways */
+const FIGURES = {
+  seed:  (i) => { const r = Math.sqrt((i + 1) / 16), a = i * 2.39996; return [r * Math.cos(a), r * Math.sin(a)]; },
+  shell: (i, n) => { const a = i / n * 4 * Math.PI, r = .15 + .85 * i / n; return [r * Math.cos(a), r * Math.sin(a)]; },
+  wave:  (i, n) => [2 * i / (n - 1) - 1, .5 * Math.sin(i / (n - 1) * 4 * Math.PI)],
+  heart: (i, n) => { const t = i / n * 2 * Math.PI; return [Math.pow(Math.sin(t), 3), (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16]; },
+  bloom: (i, n) => { const a = i / n * 2 * Math.PI, r = .35 + .65 * Math.abs(Math.cos(a * 2.5)); return [r * Math.cos(a), r * Math.sin(a)]; }
+};
+
+function sketch(town) {
+  try {
+    const draw = FIGURES[pick(Object.keys(FIGURES))], brush = pick(BRUSHES), n = 16, start = rn(360), side = Math.random() * 2 * Math.PI;
+    const lat = town[0] + Math.sin(side) * .08, lng = town[1] + Math.cos(side) * .12;
+    let last = null;
+    for (let i = 0; i < n; i++) {
+      const [x, y] = draw(i, n);
+      last = post({ lat: lat + y * .018, lng: lng + x * .028 }, brush[i % brush.length], (start + i * 14) % 360, last ? [last.id] : null);
+    }
+  } catch (e) { log("sketch fell: " + e); }
+}
+
+module.exports = { act, shape, tune, visit, link, sweep, paint, sketch };
