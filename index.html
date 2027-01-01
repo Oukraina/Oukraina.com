@@ -553,7 +553,8 @@ function club(){mus=mus||new (window.AudioContext||window.webkitAudioContext)();
   const inp=mus.createGain(),cp=mus.createDynamicsCompressor(),clip=mus.createWaveShaper();inp.gain.value=.8;
   cp.threshold.value=-16;cp.ratio.value=5;cp.attack.value=.004;cp.release.value=.14;
   clip.curve=Float32Array.from({length:512},(_,i)=>Math.tanh((i/255.5-1)*1.6)*.95);const lo=mus.createBiquadFilter(),hi=mus.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=110;lo.gain.value=3;hi.type='highshelf';hi.frequency.value=6500;hi.gain.value=3;
-  inp.connect(lo);lo.connect(hi);hi.connect(cp);cp.connect(clip);clip.connect(mus.destination);
+  const lp=mus.createBiquadFilter();lp.type='lowpass';lp.frequency.value=20000;inp.lp=lp;inp.dry=lo;inp.hi=hi;
+  inp.connect(lp);lp.connect(lo);lo.connect(hi);hi.connect(cp);cp.connect(clip);clip.connect(mus.destination);
   bed=inp;$('#amb').classList.add('on');return inp}
 /* the band: everything here is made of oscillators and noise */
 function band(){
@@ -749,7 +750,7 @@ const ZONES=[
    if(x===8){B.kick(T,.4);B.clap(T,.1)}if(x%2===0)B.hiss(T,'highpass',8000,x%4?.03:.012,.04);
    if(x%4===2)k.chord.forEach(m=>B.soft(T,m,six*.8,.022));
    if(x===0||x===6||x===11)B.sub(T,k.root+(x===6?7:0),six*4,.26);
-   F.filter(f=>(f.due%4)*4+2===x).forEach(f=>{if(f.bass>.08)B.accent(T,k.low(f.s),six*3,.24*f.bass);if(f.drum>.08)B.clap(T,.09*f.drum);
+   F.filter(f=>(f.due%4)*4+2===x).forEach(f=>{if(f.bass>.08)B.accent(T,k.low(f.s),six*3,.24*f.bass);if(f.drum>.08)B.own(T,.13*f.drum);
      if(f.voice>.08)[0,1,2].forEach(n=>B.soft(T+n*six*3,k.high(f.s),six*1.5,.075*f.voice*.55**n));k.hit(f.s)})}},
  {bpm:102,say:'латина: ліві кличуть, праві відповідають',play(k){const{B,x,bar,T,six,F}=k; // call and response across the spectrum
    if(x%4===0)B.kick(T,.24);if([3,6,11,14].includes(x))B.clap(T,.09);B.hiss(T,'highpass',9000,x%4===2?.035:.012,.03);
@@ -765,17 +766,22 @@ const ZONES=[
    if(x%4===0)B.kick(T,.42);if(x===4||x===12)B.clap(T,.13);
    B.hiss(T,'highpass',9000,x%4===2?.05:.018,.03);if(x%4===2)B.sub(T,k.root,six*1.6,.28);
    F.filter(f=>f.due===x).forEach(f=>{const n=k.high(f.s);if(f.voice>.08)[0,7,12].forEach(i=>B.soft(T,n+i,six*2,.04*f.voice));
-     if(f.bass>.08)B.accent(T,k.low(f.s),six*3,.3*f.bass,k.low(f.s)+12);if(f.drum>.08)B.clap(T,.11*f.drum);k.hit(f.s)})}},
+     if(f.bass>.08)B.accent(T,k.low(f.s),six*3,.3*f.bass,k.low(f.s)+12);if(f.drum>.08)B.own(T,.15*f.drum);k.hit(f.s)})}},
  {bpm:170,say:'',play(k){const{B,x,bar,T,six,F}=k; // c: broken beat, a long low floor, stars are sparks
    if(x===0||x===10)B.kick(T,.38);if(x===4||x===12)B.clap(T,.15);if(x===7||x===15)B.clap(T,.04);if(x%2===0)B.hiss(T,'highpass',9500,x%4?.05:.022,.03);
    if(x===0&&bar%2===0){B.sub(T,k.root,six*24,.24);k.chord.forEach(m=>B.pad(T,m+12,six*30,.022))}
    F.filter(f=>f.due===x||(f.due+3)%16===x).forEach(f=>{B.bell(T,k.high(f.s)+12,.045*(.4+f.voice));if(f.bass>.3&&f.due===x)B.accent(T,k.low(f.s),six*2,.22*f.bass);
      if(f.drum>.3)B.hiss(T,'bandpass',1800,.07*f.drum,.05);k.hit(f.s)})}}];
-const zone=()=>ZONES.findIndex(z=>z.bpm===PACE);
+const zone=()=>ZONES.reduce((n,z,i)=>Math.abs(z.bpm-PACE)<Math.abs(ZONES[n].bpm-PACE)?i:n,0); // any tempo, the nearest manner
 /* no written chords: every speed reads its own theme out of the field, 32 sixteenths long.
-   scale: its mode; form: four bars a letter (i intro, g groove, b build, d drop, m mystery) */
+   scale: its mode */
 const SCALE=[[0,2,4,6,7,9,11],[0,2,4,7,9],[0,3,5,7,10],[0,1,4,5,7,8,10],[0,2,3,5,7,9,10],[0,2,3,5,7,8,10],[0,2,3,7,8]];
-const FORM=['mmgm','iggm','iggdmg','igbddmgbd','iigbddmmbd','igbddmbd','mgbdmbdd'];
+/* the long arc, about three minutes, cut to the field: a letter is four bars (i intro, g groove, m mystery, b build, d drop).
+   few stars: a longer way in; many threads: a longer break. The slow speeds stay gentle */
+const GENTLE=[{g:'m',b:'m',d:'g'},{b:'g',d:'g'},{b:'g'}];
+function arc(F){const n=PACE*.75/4,ties=F.reduce((v,s)=>v+s.g.links.length,0);
+  return [['i',F.length<5?.2:.1],['g',.17],['m',.1+Math.min(.2,ties*.02)],['b',.1],['d',.28],['g',.1],['i',.1]]
+    .map(([k,v])=>k.repeat(Math.max(1,Math.round(n*v)))).join('')}
 const step9=(z,n)=>SCALE[z][n%SCALE[z].length]+12*(n/SCALE[z].length|0);
 const deg=s=>Math.max(0,Math.min(9,(1-s.y)*10|0));
 function theme(z,F){const t=Array(32),put=(i,s,d=deg(s))=>t[i%32]={d,s},X=[...F].sort((a,b)=>a.x-b.x),n=X.length;
@@ -787,24 +793,40 @@ function theme(z,F){const t=Array(32),put=(i,s,d=deg(s))=>t[i%32]={d,s},X=[...F]
   if(z===5)[0,3,6,10,16,19,22,28].forEach((x,i)=>{const s=F[i%n];put(x,s,(s.g.hue%360)/36|0)}); // colours make the riff
   if(z===6)[...F].reverse().slice(0,11).forEach((s,i)=>put(i*3,s,deg(s)+(i%2)*2)); // newest first, in threes
   return t}
-function prism(){let Z=-1,from=0,TH=[],key=0;steps(()=>PACE,(B,x,bar,T,six,later)=>{
+function prism(){let Z=-1,from=0,TH=[],key=0,A='',known=null;steps(()=>PACE,(B,x,bar,T,six,later)=>{
   const z=zone(),far=Math.hypot(w,h)*.55;
-  if(z!==Z){Z=z;from=bar;TH=[]}
-  const at=bar-from,form=FORM[z],sec=form[(at/4|0)%form.length],prog=(at%4*16+x)/64,quiet=sec==='i'||sec==='m';
+  /* nothing squeals: any note above E4 comes down by octaves */
+  if(!B.low9){B.low9=m=>{while(m>64)m-=12;return m};for(const v of ['soft','bell','air','pad']){const f=B[v];B[v]=(t,m,...r)=>f(t,B.low9(m),...r)}}
+  if(z!==Z){Z=z;TH=[]}
+  if(!A||bar-from>=A.length*4){A=arc(field());from=bar}
+  /* a gossip just born is heard at once, past the filter, and calls the build closer */
+  const born=known?field().filter(s=>!known.has(s.g.id)&&Date.now()-s.g.ts<3e4):[];
+  known=known||new Set();field().forEach(s=>known.add(s.g.id));
+  born.forEach(s=>{keys(B.out.dry,B.low9(60+key+step9(z,deg(s))),T,1.4,.14);later(T,()=>flare(s,'gem'));
+    const to=A.indexOf('b');if(to>(bar-from)/4+1)from=bar-bar%4+4-to*4});
+  const at=Math.max(0,bar-from),p=at/4|0,M=[...A].map(k=>GENTLE[z]?.[k]||k),sec=M[p],ph=at%4;let a=p,e9=p;while(M[a-1]===sec)a--;while(M[e9+1]===sec)e9++;
+  const prog=Math.min(1,((at-a*4)*16+x)/((e9-a+1)*64)),quiet=sec==='i'||sec==='m',turn=ph===3&&p===e9&&x>=12,outro=sec==='i'&&p>A.length/2;
+  /* the filter opens along the way and closes on the way out */
+  B.out.hi.gain.value=-6;
+  const [lo9,hi9]=outro?[3000,450]:{i:[900,1500],g:[2200,3600],m:[900,2000],b:[800,5500],d:[6000,6500]}[sec];
+  if(x%2===0)B.out.lp.frequency.setTargetAtTime(Math.max(900,lo9*(hi9/lo9)**prog),T,.35);
   const F9=[];field().forEach(s=>{const u=inLight(s);if(u>=0&&u<=1)F9.push(s)});
   /* a new theme every four bars, from the lit stars, or the whole field when the light finds few */
   if(!TH.length||(x===0&&at%4===0)){const F=F9.length>2?F9:field();TH=theme(z,F);key=Math.round(F.reduce((v,s)=>v+s.g.hue,0)/F.length/30)%12}
   if(B.note!=null)key=B.note%12; // a ♪ bass tune leads the key
   const base=(TH.find(Boolean)||{d:0}).d%SCALE[z].length,root=36+(key+step9(z,base))%12,chord=[0,2,4].map(i=>55+(key+step9(z,base+i))%12);
   /* the form shapes the drums: none in intro and mystery, the kick steps back before the drop */
-  const K={...B,kick:(...a)=>{if(!quiet&&!(sec==='b'&&at%4===3))B.kick(...a)},clap:(...a)=>{if(!quiet)B.clap(...a)},sub:(...a)=>{if(sec!=='m')B.sub(...a)}};
-  if(sec==='b'){if(x%(prog<.5?4:prog<.8?2:1)===0)B.clap(T,.02+prog*.08);B.hiss(T,'bandpass',500+prog*7000,.012+prog*.05,six,3)}
-  if(sec==='d'&&x===0&&at%4===0)B.hiss(T,'highpass',5000,.12,1.2);
+  const K={...B,own:(...a)=>B.clap(...a),kick:(...a)=>{if(!quiet&&!(sec==='b'&&p===e9&&ph===3)&&!(ph===3&&x>=14))B.kick(...a)},
+    hiss:(...a)=>{if(a[1]==='highpass')a[3]*=.45;if(!(x%2&&a[1]==='highpass'&&Math.random()>.78))B.hiss(...a)},clap:(...a)=>{if(!quiet)B.clap(...a)},sub:(...a)=>{if(sec!=='m')B.sub(...a)}};
+  if(sec==='d'&&z>2&&x%4===2)B.accent(T,root,six*1.6,.24);
+  if(!quiet&&z>0&&ph===3&&x>12&&(turn||x%2))B.clap(T,.03+(x-12)*(turn?.025:.01)); // B closes the phrase
+  if(sec==='b'){if(x%(prog<.5?4:prog<.8?2:1)===0)B.clap(T,.02+prog*.08);B.hiss(T,'bandpass',400+prog*3000,.01+prog*.03,six,3)}
+  if(sec==='d'&&x===0&&at%4===0)B.hiss(T,'highpass',4000,.045,.9);
   const i=bar%2*16+x,e=TH[i];
-  if(e&&!(sec==='m'&&i%8>3&&z!==0)&&!(sec==='i'&&i%4)){const n=60+key+step9(z,e.d),v=quiet?.04:.065;
+  if(e&&!(sec==='m'&&i%8>3&&z!==0)&&!(sec==='i'&&i%4)){const n=60+key+step9(z,e.d)+(ph===1&&i%4?7:0),v=quiet?.025:.04;
     if(z===0)B.air(T,n,six*14,v);else if(z===3||z===6)B.bell(T,n,v*.8);else B.soft(T,n,six*[0,3,1.5,0,1.2,1.8][z],v);
     if(sec==='m'||z===2)[3,6].forEach((d,k)=>B.soft(T+d*six,n+(sec==='m'?12:0),six*2,v*.4/(k+1))); // echo
-    if(sec==='d')B.soft(T,n+12,six*1.5,v*.6);
+    if(sec==='d')B.soft(T,B.low9(n)-12,six*1.8,v*.9);
     later(T,()=>flare(e.s))}
   if(sec==='m'&&x===0&&at%2===0)chord.forEach(m=>B.pad(T,m,six*30,.025));
   const k={B:K,x,bar,T,six,later,root,chord,F:[],
@@ -814,9 +836,9 @@ function prism(){let Z=-1,from=0,TH=[],key=0;steps(()=>PACE,(B,x,bar,T,six,later
     /* white is every voice at once, at any speed */
     if(along){if((along/far*16|0)%16===x){B.accent(T,k.low(s),six*4,.22);B.clap(T,.07);B.soft(T,k.high(s),six*4,.07);later(T,()=>flare(s,'gem'))}return}
     const u=inLight(s);if(u<0||u>1)return;
-    if(sec!=='m'||k.F.length<3)k.F.push({s,u,due:(Math.hypot(s.x*w-PX(),s.y*h-PY())/far*16|0)%16,bass:Math.max(0,1-u*2),drum:1-Math.abs(u*2-1),voice:Math.max(0,u*2-1)})});
+    k.F.push({s,u,due:(Math.hypot(s.x*w-PX(),s.y*h-PY())/far*16|0)%16,bass:Math.min(1,Math.max(0,1-u*2)*1.6),drum:Math.min(1,(1-Math.abs(u*2-1))*1.6),voice:Math.min(1,Math.max(0,u*2-1)*1.6)})});
   ZONES[zone()].play(k)},.12);
-  $('#prism').hidden=$('#pace').hidden=$('#beam').hidden=false;placeSecond();hint('тягни по білій хвилі: сім швидкостей світла')}
+  $('#prism').hidden=$('#pace').hidden=$('#beam').hidden=false;placeSecond();hint('тягни по білій хвилі: крути швидкість світла')}
 /* the seven marks sit on the wave: the slowest farthest from the prism, c closest */
 const notch=i=>86+(6-i)*Math.max(16,Math.min(44,(w/2-104)/6));
 function spectrum(){
@@ -826,8 +848,10 @@ function spectrum(){
   const t=performance.now();PHASE+=Math.min(50,t-WAVED)*PACE/24000;WAVED=t;
   c.strokeStyle=white;c.lineWidth=3;c.beginPath();for(let X=-R*.6;X<=-14;X+=4){const calm=Math.min(1,(-14-X)/60);c.lineTo(X,Math.sin(X/(7+(170-PACE)*.28)-PHASE)*7*calm)}c.stroke();
   /* seven marks riding the wave, one colour each; the chosen one glows */
-  ZONES.forEach((z,i)=>{const X=-notch(i),on=z.bpm===PACE;c.fillStyle=`hsl(${i*45},100%,${on?68:60}%)`;c.shadowColor=c.fillStyle;c.shadowBlur=on?14:0;
-    c.beginPath();c.arc(X,Math.sin(X/(7+(170-PACE)*.28)-PHASE)*7*Math.min(1,(-14-X)/60),on?7:3.5,0,7);c.fill()});c.shadowBlur=0;
+  ZONES.forEach((z,i)=>{const X=-notch(i);c.fillStyle=`hsl(${i*45},100%,60%)`;
+    c.beginPath();c.arc(X,Math.sin(X/(7+(170-PACE)*.28)-PHASE)*7*Math.min(1,(-14-X)/60),3.5,0,7);c.fill()});
+  {const k=ZONES.findIndex((z,i)=>i===5||PACE<=ZONES[i+1].bpm),f=(PACE-ZONES[k].bpm)/(ZONES[k+1].bpm-ZONES[k].bpm),X=-(notch(k)+(notch(k+1)-notch(k))*f);
+    c.fillStyle='#fff';c.shadowColor='#fff';c.shadowBlur=14;c.beginPath();c.arc(X,Math.sin(X/(7+(170-PACE)*.28)-PHASE)*7*Math.min(1,(-14-X)/60),6,0,7);c.fill();c.shadowBlur=0}
   const el=$('#beam');el.style.left=PX()+80+'px';el.style.top=PY()+'px';el.style.width=Math.max(w,h)*.6+'px';el.style.transform=`rotate(${TURN+Math.PI}rad)`;
   for(let i=0;i<64;i++){const a=(i/64-.5)*SPREAD;c.fillStyle=`hsla(${tint(i/64)},100%,60%,.11)`;c.beginPath();c.moveTo(14,0);c.arc(0,0,R,a,a+SPREAD/64+.004);c.fill()}
   c.font='12px system-ui';c.textBaseline='middle';
@@ -842,11 +866,11 @@ function spectrum(){
     c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=4;c.beginPath();c.moveTo(qx,qy);c.lineTo(qx+Math.cos(TURN)*R,qy+Math.sin(TURN)*R);c.stroke()}
   c.translate(qx,qy);c.rotate(TURN+Math.PI);c.globalAlpha=on?1:.45;c.fillStyle='rgba(20,26,44,.9)';c.strokeStyle='rgba(235,242,255,.9)';c.lineWidth=2;c.beginPath();
   [0,1,2].forEach(i=>{const a=i*2.0944-1.5708;c[i?'lineTo':'moveTo'](Math.cos(a)*28,Math.sin(a)*28)});c.closePath();c.fill();c.stroke();c.restore()}
-const boast=()=>PACE>=170?'c. Швидше нема. Ейнштейн сказав, ми перевірили бітом':`${Math.round(PACE/1.7)}% c · ${ZONES[zone()].say}`;
+const boast=()=>PACE>=170?'c. Швидше нема. Ейнштейн сказав, ми перевірили бітом':`${PACE} bpm · ${Math.round(PACE/1.7)}% c · ${ZONES[zone()].say}`;
 /* no slider: the white wave is the control. Stretch it away from the prism and light slows, squeeze it and it runs */
 let fade;const hint=text=>{const o=$('#pace');o.textContent=text;o.style.opacity=1;clearTimeout(fade);fade=setTimeout(()=>o.style.opacity=0,3500)};
 {const el=$('#beam');let held=false;
-  const snap=e=>{const d=Math.hypot(e.clientX-PX(),e.clientY-PY());let best=0;for(let i=1;i<7;i++)if(Math.abs(notch(i)-d)<Math.abs(notch(best)-d))best=i;PACE=ZONES[best].bpm;hint(boast())};
+  const snap=e=>{const d=Math.hypot(e.clientX-PX(),e.clientY-PY());const q=Math.max(0,Math.min(6,(notch(0)-d)/(notch(0)-notch(1)))),i=Math.min(5,q|0);PACE=Math.round(ZONES[i].bpm+(ZONES[i+1].bpm-ZONES[i].bpm)*(q-i));hint(boast())};
   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);held=true;snap(e)};
   el.onpointermove=e=>{if(held)snap(e)};
   el.onpointerup=el.onpointercancel=()=>{held=false}}
