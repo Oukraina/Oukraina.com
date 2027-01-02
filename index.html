@@ -280,6 +280,9 @@ const up=r=>{const g=norm(r);if(!g.text)return null;const i=G.findIndex(k=>k.id=
 let HERE=null,CID=null,ES=null,heard='',hear=()=>{};
 const listen=()=>{if(CID&&HERE){const name='gossips/*?options='+encodeURIComponent(JSON.stringify({query:HERE}));if(ES&&heard)ES.removeEventListener(heard,hear);heard=name;ES&&ES.addEventListener(name,hear);fetch(PB+'/api/realtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:CID,subscriptions:[name]})}).catch(()=>{})}};
 const ask=()=>{HERE={x:GEO.lng.toFixed(3),y:GEO.lat.toFixed(3)};sync();listen()};
+/* the sky loads as you travel, like map tiles: ask again once you are half a screen from the last asking */
+let askedAt=0;
+const follow=()=>{if(HERE&&Date.now()-askedAt>400&&Math.hypot(GEO.lng-HERE.x,GEO.lat-HERE.y)>span()*.5){askedAt=Date.now();ask()}};
 const sync=async()=>{if(!HERE)return;try{
   const q=`?x=${HERE.x}&y=${HERE.y}&perPage=500&sort=-created&filter=`+encodeURIComponent(`created>="${new Date(Date.now()-W).toISOString().replace('T',' ')}"`);
   for(let p=1,all=1;p<=all;p++){const res=await api(q+'&page='+p);res.items.forEach(up);all=res.totalPages}save();ui()}catch(e){}};
@@ -396,8 +399,8 @@ cv.addEventListener('pointerdown',e=>{p0={x:e.clientX,y:e.clientY};moved=false;c
   if(sel.length){sel=[];mark=null;ui();return}
   pan={lat:GEO.lat,lng:GEO.lng};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!pan)return;if(Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>6)moved=true;if(!moved)return;
-  const z=span(),f=F();GEO.lng=clamp(pan.lng-(e.clientX-p0.x)/f.hx*z,180);GEO.lat=clamp(pan.lat+(e.clientY-p0.y)/f.hy*z,90);placed=true});
-cv.addEventListener('pointerup',e=>{if(!pan)return;pan=null;if(moved){mark=null;look();tell('looking at');return}
+  const z=span(),f=F();GEO.lng=clamp(pan.lng-(e.clientX-p0.x)/f.hx*z,180);GEO.lat=clamp(pan.lat+(e.clientY-p0.y)/f.hy*z,90);placed=true;follow()});
+cv.addEventListener('pointerup',e=>{if(!pan)return;pan=null;if(moved){mark=null;look();ask();tell('looking at');return}
   mark=toF(e.clientX,e.clientY);const z=span();announce(`◌ ${(GEO.lat-mark.y*z).toFixed(3)}, ${(GEO.lng+mark.x*z).toFixed(3)}`);$('#txt').focus()});
 cv.addEventListener('pointercancel',()=>{drag=null;pan=null});
 cv.addEventListener('pointerup',()=>{if(!drag)return;const g=drag;drag=null;if(moved){announce(`◎ #${g.id.slice(-4)} nudged (view only)`);return}
