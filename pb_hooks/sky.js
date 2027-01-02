@@ -176,6 +176,8 @@ function visit() {
     shape(near());
     paint(near());
     sketch([lat, lng]);
+    half([lat, lng]);
+    cat([lat, lng]);
     act(near());   // the rumor last: it waits on the API
   } catch (e) { log("visit fell: " + e); }
 }
@@ -240,7 +242,7 @@ function paint(at) {
 const BRUSHES = [["✦", "✧", "⋆", "·"], ["❀", "✿", "❁", "✾"], ["❄", "❅", "❆", "∘"], ["☼", "☽", "✺", "°"], ["◇", "◈", "○", "•"]];
 /* each figure gives the i-th of n points, about -1..1 both ways */
 const FIGURES = {
-  seed:  (i) => { const r = Math.sqrt((i + 1) / 16), a = i * 2.39996; return [r * Math.cos(a), r * Math.sin(a)]; },
+  seed:  (i, n) => { const r = Math.sqrt((i + 1) / n), a = i * 2.39996; return [r * Math.cos(a), r * Math.sin(a)]; },
   shell: (i, n) => { const a = i / n * 4 * Math.PI, r = .15 + .85 * i / n; return [r * Math.cos(a), r * Math.sin(a)]; },
   wave:  (i, n) => [2 * i / (n - 1) - 1, .5 * Math.sin(i / (n - 1) * 4 * Math.PI)],
   heart: (i, n) => { const t = i / n * 2 * Math.PI; return [Math.pow(Math.sin(t), 3), (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16]; },
@@ -249,14 +251,57 @@ const FIGURES = {
 
 function sketch(town) {
   try {
-    const draw = FIGURES[pick(Object.keys(FIGURES))], brush = pick(BRUSHES), n = 16, start = rn(360), side = Math.random() * 2 * Math.PI;
+    const draw = FIGURES[pick(Object.keys(FIGURES))], brush = pick(BRUSHES), n = 8, start = rn(360), side = Math.random() * 2 * Math.PI;
     const lat = town[0] + Math.sin(side) * .08, lng = town[1] + Math.cos(side) * .12;
     let last = null;
     for (let i = 0; i < n; i++) {
       const [x, y] = draw(i, n);
-      last = post({ lat: lat + y * .018, lng: lng + x * .028 }, brush[i % brush.length], (start + i * 14) % 360, last ? [last.id] : null);
+      last = post({ lat: lat + y * .018, lng: lng + x * .028 }, brush[i % brush.length], (start + i * 28) % 360, last ? [last.id] : null);
     }
   } catch (e) { log("sketch fell: " + e); }
 }
 
-module.exports = { act, shape, tune, visit, link, sweep, paint, sketch };
+/* the half-drawing: the left side of a picture, threaded dot to dot, and a pencil where the rest could go.
+   Whoever finds it decides what it was */
+const HALVES = [
+  /* heart */ (t) => { const a = Math.PI + t * Math.PI; return [Math.pow(Math.sin(a), 3), (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16]; },
+  /* round: a sun, a face, a ball */ (t) => { const a = Math.PI / 2 + t * Math.PI; return [Math.cos(a), Math.sin(a)]; },
+  /* wing: a butterfly, a leaf */ (t) => { const a = t * 2 * Math.PI; return [-Math.abs(Math.sin(a)) * (t < .5 ? 1 : .7), Math.cos(a / 2)]; },
+  /* peak: a tree, a house, a rocket */ (t) => t < .5 ? [-2 * t, 1 - 2 * t] : [-1 + .8 * (2 * t - 1), -(2 * t - 1)]
+];
+
+function half(town) {
+  try {
+    const draw = pick(HALVES), hue = rn(360), n = 11, side = Math.random() * 2 * Math.PI;
+    const lat = town[0] + Math.sin(side) * .045, lng = town[1] + Math.cos(side) * .07;
+    const put = (x, y, sign, links) => post({ lat: lat + y * .018, lng: lng + x * .028 }, sign, hue, links);
+    let last = null;
+    for (let i = 0; i < n; i++) { const [x, y] = draw(i / (n - 1)); last = put(x, y, "○", last ? [last.id] : null); }
+    put(.18, 0, "✏️", null);
+  } catch (e) { log("half fell: " + e); }
+}
+
+/* the cat: one to a town. On every visit it gets up and curls again where the sky is warmest:
+   people warm it most, fresh words more than old; painted signs do not warm it at all */
+const CAT = "🐈";
+function cat(town) {
+  try {
+    const [lat, lng] = town, since = new Date(Date.now() - 21 * 36e5).toISOString().replace("T", " ");
+    const near = $app.findRecordsByFilter("gossips", "created >= {:since} && x >= {:w} && x <= {:e} && y >= {:s} && y <= {:n}", "-created", 300, 0,
+      { since, w: lng - .15, e: lng + .15, s: lat - .1, n: lat + .1 });
+    const warm = [];
+    near.forEach(r => {
+      const text = r.getString("text"), human = r.getString("source") !== "agent";
+      if (text === CAT) { if (!human) $app.delete(r); return; }   // only its own old self gets up
+      if (!human && [...text].length <= 2) return;
+      const age = (Date.now() - Date.parse(r.getString("created").replace(" ", "T"))) / (21 * 36e5);
+      warm.push({ x: r.getFloat("x"), y: r.getFloat("y"), w: (human ? 5 : 1) * Math.max(.1, 1 - age) });
+    });
+    let best = null, heat = 0;
+    warm.forEach(a => { const h = warm.reduce((v, b) => v + (Math.hypot(a.x - b.x, a.y - b.y) < .012 ? b.w : 0), 0); if (h > heat) { heat = h; best = a; } });
+    /* an empty sky: it sleeps by the centre */
+    post(best ? { lat: best.y - .003, lng: best.x + .004 } : { lat, lng }, CAT, 30);
+  } catch (e) { log("cat fell: " + e); }
+}
+
+module.exports = { act, shape, tune, visit, link, sweep, paint, sketch, half, cat };
